@@ -12,7 +12,7 @@
   body.printing-labels .topbar, body.printing-labels .sidebar,
   body.printing-labels .page-head, body.printing-labels .no-print { display: none !important; }
   body.printing-labels, body.printing-labels .content { background: #fff; padding: 0; margin: 0; }
-  body.printing-labels .shell { display: block; }
+  body.printing-labels .shell { display: block; padding-top: 0; }
   body.printing-labels .labels { grid-template-columns: repeat(3, 1fr); gap: 4mm; }
   body.printing-labels .label { border: 1px solid #ccc; }
 }

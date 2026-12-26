@@ -7,23 +7,32 @@
     pointer: coarse    touch screens get 44px tap targets
 */
 
-/* App shell */
+/* App shell: topbar is fixed at the top of the viewport so it never moves when scrolling. */
 .shell {
   grid-template-columns: var(--ss-layout-sidebar) minmax(0, 1fr);
-  grid-template-rows: var(--ss-layout-topbar) 1fr;
+  grid-template-rows: 1fr;
+  padding-top: var(--ss-layout-topbar);
   min-height: 100vh;
   min-height: 100dvh; /* excludes the mobile browser's address bar */
 }
-.topbar { position: static; top: auto; padding-inline: var(--ss-layout-gutter); }
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--ss-layout-topbar);
+  z-index: 20;
+  padding-inline: var(--ss-layout-gutter);
+}
 .content { padding: var(--ss-layout-gutter); }
 
-/* The sidebar stays in view while long pages scroll; top is 0 since the topbar is static. */
+/* The sidebar stays in view underneath the fixed topbar while long pages scroll. */
 @media (min-width: 861px) {
   .sidebar {
     position: sticky;
-    top: 0;
+    top: var(--ss-layout-topbar);
     align-self: start;
-    height: 100dvh;
+    height: calc(100dvh - var(--ss-layout-topbar));
     overflow-y: auto;
   }
 }
