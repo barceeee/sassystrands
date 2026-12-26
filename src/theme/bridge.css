@@ -62,7 +62,7 @@ a:hover { color: var(--ss-color-ink); text-decoration-color: var(--ss-color-ink)
 .card { padding: var(--ss-space-5); }
 .card-table { padding: 0; overflow: hidden; }
 .card-table .table-wrap { border: none; border-radius: 0; box-shadow: none; }
-button, .button {
+button:not(.link, .tabs button, .stage-pill, .modal-close, .toast-close), .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   min-height: var(--ss-size-control);
   padding: 0 15px;
@@ -79,12 +79,12 @@ button, .button {
   box-shadow: 0 1px 2px rgba(28, 25, 23, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.7);
   transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease, box-shadow 110ms ease, transform 70ms ease;
 }
-button:hover:not(:disabled), .button:hover {
+button:not(.link, .tabs button, .stage-pill, .modal-close, .toast-close):hover:not(:disabled), .button:hover {
   background: var(--ss-color-pearl);
   border-color: var(--ss-color-focus);
   box-shadow: 0 2px 6px -2px rgba(28, 25, 23, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
-button:active:not(:disabled, .link, .tabs button, .stage-pill), .button:active {
+button:active:not(:disabled, .link, .tabs button, .stage-pill, .modal-close, .toast-close), .button:active {
   transform: translateY(1px);
   box-shadow: 0 0 0 rgba(28, 25, 23, 0.04);
 }
@@ -177,11 +177,22 @@ button.link { color: var(--ss-color-ink-soft); }
 .tabs button {
   flex: none; min-height: 32px;
   border: 1px solid transparent; border-radius: var(--ss-radius-sm);
-  padding: 5px 14px; color: var(--ss-color-muted); font-size: 0.84rem; font-weight: var(--ss-weight-medium);
+  padding: 5px 14px;
+  background: transparent;
+  color: var(--ss-color-muted);
+  font-size: 0.84rem; font-weight: var(--ss-weight-medium);
+  cursor: pointer;
+  box-shadow: none;
+  white-space: nowrap;
+  transition: background-color 110ms ease, color 110ms ease;
 }
 .tabs button:hover:not(.active) { background: var(--ss-color-tint); color: var(--ss-color-ink); }
 .tabs button.active, .tabs button[aria-selected="true"] {
-  color: var(--ss-color-on-strong); border-color: var(--_glass-border); font-weight: var(--ss-weight-semibold);
+  background: var(--ss-color-graphite);
+  color: var(--ss-color-on-strong);
+  border-color: var(--ss-color-graphite);
+  font-weight: var(--ss-weight-semibold);
+  box-shadow: 0 1px 2px rgba(20, 18, 16, 0.16);
 }
 @media (max-width: 860px) {
   .tabs { flex-wrap: wrap; width: 100%; }
