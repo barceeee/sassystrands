@@ -5,6 +5,7 @@ import { Page, Card, Alert, Table, Badge, Field, ActionResult, useAction } from 
 import { CardSkeleton } from '../components/Skeleton.jsx'
 import Modal from '../components/Modal.jsx'
 import ConfirmModal, { useConfirm } from '../components/ConfirmModal.jsx'
+import { RecordDetails } from '../components/RecordDetails.jsx'
 import { dateTime, titleCase, today } from '../lib/format.js'
 
 const TYPE_LABELS = {
@@ -142,13 +143,19 @@ export default function Archive() {
       <Modal
         open={!!inspecting}
         onClose={() => setInspecting(null)}
-        title={inspecting ? `Snapshot · ${inspecting.label}` : 'Snapshot'}
+        title={inspecting ? `Archived · ${inspecting.label}` : 'Details'}
         footer={<button type="button" onClick={() => setInspecting(null)}>Close</button>}
       >
         {inspecting && (
-          <pre style={{ margin: 0, fontSize: '0.78rem', overflow: 'auto', maxHeight: '55vh', padding: 12, borderRadius: 8, background: 'var(--ss-glass-subtle-fallback)', border: '1px solid var(--ss-color-line)' }}>
-            {JSON.stringify(inspecting.data, null, 2)}
-          </pre>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <dl className="dl" style={{ paddingBottom: 12, borderBottom: '1px solid var(--ss-color-line)' }}>
+              <dt>Type</dt><dd><Badge value="INFO" label={TYPE_LABELS[inspecting.entity_type] ?? titleCase(inspecting.entity_type)} /></dd>
+              <dt>Archived by</dt><dd>{staff[inspecting.archived_by] ?? '—'}</dd>
+              <dt>Archived at</dt><dd>{dateTime(inspecting.archived_at)}</dd>
+              {inspecting.reason && <><dt>Reason</dt><dd>{inspecting.reason}</dd></>}
+            </dl>
+            <RecordDetails data={inspecting.data} />
+          </div>
         )}
       </Modal>
       <Modal

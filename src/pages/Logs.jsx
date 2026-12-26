@@ -4,6 +4,7 @@ import { useLoad, useStaff } from '../lib/data.js'
 import { Page, Card, Alert, Table, Badge } from '../components/ui.jsx'
 import { CardSkeleton } from '../components/Skeleton.jsx'
 import Modal from '../components/Modal.jsx'
+import { AuditDiffDetails } from '../components/RecordDetails.jsx'
 import { dateTime, titleCase } from '../lib/format.js'
 
 const TABLES = [
@@ -86,13 +87,19 @@ export default function Logs() {
       <Modal
         open={!!selected}
         onClose={() => setSelected(null)}
-        title={selected ? `${titleCase(selected.action)} · ${selected.table_name} #${selected.record_id}` : 'Log details'}
+        title={selected ? `${titleCase(selected.action)} · ${titleCase(selected.table_name)}` : 'Log details'}
         footer={<button type="button" onClick={() => setSelected(null)}>Close</button>}
       >
         {selected && (
-          <pre style={{ margin: 0, fontSize: '0.76rem', overflow: 'auto', maxHeight: '55vh', padding: 12, borderRadius: 8, background: 'var(--ss-glass-subtle-fallback)', border: '1px solid var(--ss-color-line)' }}>
-            {JSON.stringify({ at: selected.at, actor: staff[selected.actor] ?? selected.actor, old_data: selected.old_data, new_data: selected.new_data }, null, 2)}
-          </pre>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <dl className="dl" style={{ paddingBottom: 12, borderBottom: '1px solid var(--ss-color-line)' }}>
+              <dt>When</dt><dd>{dateTime(selected.at)}</dd>
+              <dt>By</dt><dd>{staff[selected.actor] ?? (selected.actor ? 'Unknown user' : 'System / import')}</dd>
+              <dt>Action</dt><dd><Badge value={actionTone(selected.action)} label={titleCase(selected.action)} /></dd>
+              <dt>Record</dt><dd>{titleCase(selected.table_name)} #{selected.record_id}</dd>
+            </dl>
+            <AuditDiffDetails action={selected.action} oldData={selected.old_data} newData={selected.new_data} />
+          </div>
         )}
       </Modal>
     </Page>
