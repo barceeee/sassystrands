@@ -7,6 +7,7 @@ import { CardSkeleton } from '../components/Skeleton.jsx'
 import { PAGE_SKELETONS } from '../components/pageSkeletons.jsx'
 import FlagTable from '../components/FlagTable.jsx'
 import ConfirmModal from '../components/ConfirmModal.jsx'
+import ArchiveButton from '../components/ArchiveButton.jsx'
 import { dateTime, qty } from '../lib/format.js'
 
 export default function ImportDetail() {
@@ -37,7 +38,12 @@ export default function ImportDetail() {
     <Page
       title={b.file_name}
       subtitle={`Imported ${dateTime(b.imported_at)} by ${staff[b.imported_by] ?? '—'} · ${open} open error/warning flag(s)`}
-      actions={<><Link to="/imports">← Imports</Link><Link className="button" to={`/labels?import=${b.id}`}>Print labels</Link><button className="danger" onClick={() => setConfirmDelete(true)} disabled={action.busy}>Delete import</button></>}
+      actions={<>
+        <Link to="/imports">← Imports</Link>
+        <Link className="button" to={`/labels?import=${b.id}`}>Print labels</Link>
+        <ArchiveButton entityType="import_batch" entityId={b.id} label={b.file_name} className="danger" onArchived={() => navigate('/imports')} />
+        <button className="danger" onClick={() => setConfirmDelete(true)} disabled={action.busy}>Delete import</button>
+      </>}
     >
       <ConfirmModal
         open={confirmDelete}

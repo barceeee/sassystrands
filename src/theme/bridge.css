@@ -150,6 +150,7 @@ button.link { color: var(--ss-color-ink-soft); }
   content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0;
 }
 /* Role color coordination — restrained editorial tones with WCAG AA contrast */
+.role-superuser { background: #3B1D24; color: #FAF0F2; border-color: #3B1D24; }
 .role-owner { background: #24201C; color: #FAF8F5; border-color: #24201C; }
 .role-admin { background: #EDE8F3; color: #523E6E; border-color: #D7CCE6; }
 .role-inventory { background: #E7EEF5; color: #284C72; border-color: #C7D7E8; }

@@ -5,6 +5,7 @@ import { Page, Card, Alert, Table, Badge, Field, ActionResult, useAction } from 
 import { PAGE_SKELETONS } from '../components/pageSkeletons.jsx'
 import Modal from '../components/Modal.jsx'
 import ConfirmModal, { useConfirm } from '../components/ConfirmModal.jsx'
+import ArchiveButton from '../components/ArchiveButton.jsx'
 import './Lookups.css'
 
 // Controlled lists used everywhere instead of free text. Codes are permanent; labels and
@@ -36,6 +37,13 @@ export default function Lookups() {
   )
 }
 
+const ENTITY_MAP = {
+  styles: 'style',
+  lace_types: 'lace_type',
+  lace_sizes: 'lace_size',
+  locations: 'location',
+}
+
 function LookupList({ list, rows, onSaved }) {
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(null)
@@ -55,7 +63,12 @@ function LookupList({ list, rows, onSaved }) {
             { key: 'code', label: 'Code', render: (r) => <span className="code">{breakable(r.code)}</span> },
             { key: 'label', label: 'Label' },
             { key: 'active', label: 'Status', render: (r) => <Badge value={r.active ? 'ACTIVE' : 'CANCELED'} label={r.active ? 'Active' : 'Inactive'} /> },
-            { key: 'act', label: '', render: (r) => <button className="small" onClick={() => setEditing(r)}>Edit</button> },
+            { key: 'act', label: '', render: (r) => (
+              <div className="actions">
+                <button className="small" onClick={() => setEditing(r)}>Edit</button>
+                {r.active && <ArchiveButton entityType={ENTITY_MAP[list.table]} entityId={r.code} label={r.label} onArchived={onSaved} />}
+              </div>
+            ) },
           ]}
           rows={rows}
           empty="No values yet."

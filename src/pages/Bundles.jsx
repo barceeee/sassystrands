@@ -5,6 +5,7 @@ import { useLoad, loadItems } from '../lib/data.js'
 import { Page, Card, Alert, Table, Badge, Field, ItemPicker, ActionResult, useAction } from '../components/ui.jsx'
 import { CardSkeleton } from '../components/Skeleton.jsx'
 import Modal from '../components/Modal.jsx'
+import ArchiveButton from '../components/ArchiveButton.jsx'
 import { money, date, today } from '../lib/format.js'
 
 // Pre-packed "for sale" bundles (SSKB codes). Kept separate from stock balances: see README assumptions.
@@ -49,7 +50,12 @@ export default function Bundles() {
               { key: 'total_qty', label: 'Pieces', num: true },
               { key: 'price', label: 'Price', num: true, render: (b) => money(b.price) },
               { key: 'status', label: 'Status', render: (b) => <><Badge value={b.status} />{b.sold_on && <div className="muted small">{date(b.sold_on)}</div>}</> },
-              { key: 'act', label: '', render: (b) => can('inventory.manage') && <button className="small" disabled={action.busy} onClick={() => toggle(b)}>{b.status === 'AVAILABLE' ? 'Mark sold' : 'Mark available'}</button> },
+              { key: 'act', label: '', render: (b) => can('inventory.manage') && (
+                <div className="actions">
+                  <button className="small" disabled={action.busy} onClick={() => toggle(b)}>{b.status === 'AVAILABLE' ? 'Mark sold' : 'Mark available'}</button>
+                  <ArchiveButton entityType="sale_bundle" entityId={b.id} label={b.code} onArchived={bundles.reload} />
+                </div>
+              ) },
             ]}
             rows={rows}
           />

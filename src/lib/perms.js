@@ -9,8 +9,11 @@ export function isStationRole(role) {
 export function can(role, perm) {
   if (!role) return false
   switch (perm) {
-    case 'users.manage': return role === 'OWNER' || role === 'ADMIN'
-    case 'production.view': return true
+    case 'users.manage': return role === 'SUPERUSER'
+    case 'archive.manage': return role === 'SUPERUSER'
+    case 'logs.view': return role === 'SUPERUSER'
+    case 'archive.create': return role === 'SUPERUSER' || MANAGERS.includes(role)
+    case 'production.view': return role !== 'SUPERUSER'
     case 'station.scan': return isStationRole(role)
     case 'station.lead': return role === 'LEADER'
     case 'receiving.manage': return MANAGERS.includes(role)
@@ -23,6 +26,7 @@ export function can(role, perm) {
 }
 
 export const ROLE_LABELS = {
+  SUPERUSER: 'Superuser',
   OWNER: 'Owner',
   ADMIN: 'Admin',
   INVENTORY: 'Inventory',
@@ -34,6 +38,7 @@ export const ROLE_LABELS = {
 
 // Distinct, tasteful color tones for each role badge.
 export const ROLE_TONES = {
+  SUPERUSER: 'superuser',
   OWNER: 'owner',
   ADMIN: 'admin',
   INVENTORY: 'inventory',

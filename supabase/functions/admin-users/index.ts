@@ -7,7 +7,7 @@
 // POST { action: "reset_password", id, password }
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
-const ROLES = ["OWNER", "ADMIN", "INVENTORY", "PRODUCTION", "QA", "STATION", "LEADER"];
+const ROLES = ["SUPERUSER", "OWNER", "ADMIN", "INVENTORY", "PRODUCTION", "QA", "STATION", "LEADER"];
 const STATION_ROLES = ["STATION", "LEADER"];
 const STATIONS = ["RSB", "WEFTING", "VENT_MARINDUQUE", "VENT_HQ_PCR", "VENT_HQ_FIXING", "CURLING", "FOR_QA"];
 
@@ -47,8 +47,8 @@ async function callerProfile(req: Request) {
   const { data, error } = await admin.auth.getUser(token);
   if (error || !data.user) throw new HttpError(401, "Not signed in.");
   const { data: profile } = await admin.from("profiles").select("*").eq("id", data.user.id).maybeSingle();
-  if (!profile?.active || !["OWNER", "ADMIN"].includes(profile.role)) {
-    throw new HttpError(403, "Only Owner and Admin users can manage users.");
+  if (!profile?.active || profile.role !== "SUPERUSER") {
+    throw new HttpError(403, "Only Superuser can manage users.");
   }
   return profile;
 }

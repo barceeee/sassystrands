@@ -6,6 +6,7 @@ import { Page, Card, Alert, Table, Badge, Field, ActionResult, useAction } from 
 import { CardSkeleton } from '../components/Skeleton.jsx'
 import Modal from '../components/Modal.jsx'
 import ConfirmModal, { useConfirm } from '../components/ConfirmModal.jsx'
+import ArchiveButton from '../components/ArchiveButton.jsx'
 import { ROLE_LABELS, ROLE_TONES, STATIONS, isStationRole } from '../lib/perms.js'
 import { dateTime } from '../lib/format.js'
 
@@ -141,6 +142,9 @@ export default function Users() {
                 <div className="actions">
                   <button className="small" onClick={() => setEditing(u)}>Edit</button>
                   <button className="small" onClick={() => setResetting(u)}>Reset password</button>
+                  {u.id !== profile.id && u.active && (
+                    <ArchiveButton entityType="user" entityId={u.id} label={u.full_name} onArchived={() => users.reload()} />
+                  )}
                 </div>
               ) },
             ]}

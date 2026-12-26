@@ -7,6 +7,7 @@ import { Page, Card, Alert, Table, Badge, Field, ActionResult, useAction } from 
 import { PAGE_SKELETONS } from '../components/pageSkeletons.jsx'
 import FixPieceModal from '../components/FixPieceModal.jsx'
 import Modal from '../components/Modal.jsx'
+import ArchiveButton from '../components/ArchiveButton.jsx'
 import { dateTime, titleCase, PRODUCT_NOT_SET } from '../lib/format.js'
 
 const EVENT_LABELS = {
@@ -118,6 +119,7 @@ function PieceActions({ piece: p, stageLabel, onChanged }) {
         {canStatus && p.status !== 'ACTIVE' && <button disabled={action.busy} onClick={() => setStatus('ACTIVE', null, `${p.serial} reactivated.`)}>Reactivate</button>}
         {canStatus && p.status !== 'CANCELED' && <button className="danger" disabled={action.busy} onClick={() => setCanceling(true)}>Cancel piece</button>}
         {canReprint && <Link className="button" to={`/labels?serials=${p.serial}`}>Reprint label</Link>}
+        <ArchiveButton entityType="piece" entityId={p.id} label={p.serial} className="danger" onArchived={onChanged} />
       </div>
       <Modal
         open={canceling}

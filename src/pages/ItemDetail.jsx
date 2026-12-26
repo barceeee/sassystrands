@@ -9,6 +9,7 @@ import { PAGE_SKELETONS } from '../components/pageSkeletons.jsx'
 import MovementForm from '../components/MovementForm.jsx'
 import Modal from '../components/Modal.jsx'
 import ConfirmModal, { useConfirm } from '../components/ConfirmModal.jsx'
+import ArchiveButton from '../components/ArchiveButton.jsx'
 import { money, qty, date, dateTime } from '../lib/format.js'
 
 export default function ItemDetail() {
@@ -39,6 +40,7 @@ export default function ItemDetail() {
         <Link to="/inventory">← Stock</Link>
         {can('inventory.manage') && <button onClick={() => setEditOpen(true)}>Edit settings</button>}
         {can('inventory.manage') && <button className="primary" onClick={() => setMoveOpen(true)}>Record movement</button>}
+        {it.active && <ArchiveButton entityType="item" entityId={it.item_id} label={it.name} className="danger" onArchived={reload} />}
       </>}
     >
       <div className="stats">

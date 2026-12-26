@@ -5,6 +5,7 @@ import { useLoad, useStaff, fetchAll } from '../lib/data.js'
 import { Page, Card, Alert, Table, Badge, Field, ActionResult, useAction } from '../components/ui.jsx'
 import { CardSkeleton } from '../components/Skeleton.jsx'
 import Modal from '../components/Modal.jsx'
+import ArchiveButton from '../components/ArchiveButton.jsx'
 import { date, money, today, dateTime } from '../lib/format.js'
 
 // Official receipt (OR) numbers: register booklet ranges, issue them in sequence against client
@@ -64,6 +65,7 @@ export default function OrNumbers() {
                 <div className="actions">
                   {o.status === 'AVAILABLE' && <button className="small primary" onClick={() => setIssuing(o)}>Issue</button>}
                   {o.status !== 'VOIDED' && <button className="small danger" onClick={() => setVoiding(o)}>Void</button>}
+                  <ArchiveButton entityType="or_number" entityId={o.id} label={`OR ${o.or_no}`} onArchived={ors.reload} />
                 </div>
               ) },
             ]}

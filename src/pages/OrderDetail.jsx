@@ -7,6 +7,7 @@ import { Page, Card, Alert, Table, Badge, Field, ItemPicker, ActionResult, useAc
 import { PAGE_SKELETONS } from '../components/pageSkeletons.jsx'
 import Modal from '../components/Modal.jsx'
 import ConfirmModal, { useConfirm } from '../components/ConfirmModal.jsx'
+import ArchiveButton from '../components/ArchiveButton.jsx'
 import { date, money, today } from '../lib/format.js'
 import { normaliseSerial } from '../lib/scan.js'
 
@@ -87,6 +88,7 @@ export default function OrderDetail() {
         {manage && o.status === 'OPEN' && <button className="danger" onClick={() => setStatus('CANCELED')}>Cancel order</button>}
         {manage && o.status === 'OPEN' && <button onClick={() => setStatus('CLOSED')}>Close order</button>}
         {manage && o.status !== 'OPEN' && <button onClick={() => setStatus('OPEN')}>Reopen</button>}
+        <ArchiveButton entityType="order" entityId={o.id} label={`${o.order_no} · ${o.client_name}`} className="danger" onArchived={reload} />
       </>}
     >
       <ConfirmModal {...confirm.props} busy={action.busy} />

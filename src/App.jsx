@@ -29,6 +29,8 @@ const Imports = lazy(() => import('./pages/Imports.jsx'))
 const ImportDetail = lazy(() => import('./pages/ImportDetail.jsx'))
 const Lookups = lazy(() => import('./pages/Lookups.jsx'))
 const Users = lazy(() => import('./pages/Users.jsx'))
+const Archive = lazy(() => import('./pages/Archive.jsx'))
+const Logs = lazy(() => import('./pages/Logs.jsx'))
 const Account = lazy(() => import('./pages/Account.jsx'))
 
 function Guard({ perm, or, children }) {
@@ -90,6 +92,8 @@ export default function App() {
         <Route path="imports/:id" element={<Guard perm="imports.manage"><Suspense fallback={PAGE_SKELETONS.importDetail}><ImportDetail /></Suspense></Guard>} />
         <Route path="settings/lookups" element={<Guard perm="lookups.manage"><Suspense fallback={PAGE_SKELETONS.lookups}><Lookups /></Suspense></Guard>} />
         <Route path="users" element={<Guard perm="users.manage"><Suspense fallback={PAGE_SKELETONS.users}><Users /></Suspense></Guard>} />
+        <Route path="archive" element={<Guard perm="archive.manage"><Suspense fallback={PAGE_SKELETONS.reports}><Archive /></Suspense></Guard>} />
+        <Route path="logs" element={<Guard perm="logs.view"><Suspense fallback={PAGE_SKELETONS.reports}><Logs /></Suspense></Guard>} />
         <Route path="account" element={<Suspense fallback={PAGE_SKELETONS.account}><Account /></Suspense>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
