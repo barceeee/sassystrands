@@ -26,8 +26,14 @@
 }
 .content { padding: var(--ss-layout-gutter); }
 
-/* The sidebar stays in view underneath the fixed topbar while long pages scroll. */
+/* Collapsible sidebar on desktop */
 @media (min-width: 861px) {
+  .shell.collapsed {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+  .shell.collapsed .sidebar {
+    display: none;
+  }
   .sidebar {
     position: sticky;
     top: var(--ss-layout-topbar);

@@ -56,9 +56,15 @@ const GROUP_ORDER = ['Overview', 'Inventory', 'Workshop', 'Admin', 'Superuser']
 export default function Layout() {
   const { profile, role, can, signOut } = useAuth()
   const [open, setOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
   const [confirmSignOut, setConfirmSignOut] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   useRealtimeSync(true)
+
+  const toggleMenu = () => {
+    if (window.innerWidth <= 860) setOpen((o) => !o)
+    else setCollapsed((c) => !c)
+  }
 
   const links = NAV.filter((n) => can(n.perm) && allowedPath(role, n.to))
   const groups = GROUP_ORDER
@@ -113,9 +119,9 @@ export default function Layout() {
   }
 
   return (
-    <div className="shell">
+    <div className={`shell ${collapsed ? 'collapsed' : ''}`}>
       <header className="topbar">
-        <button className="menu-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Menu">☰</button>
+        <button type="button" className="menu-btn" onClick={toggleMenu} aria-expanded={open || !collapsed} aria-label="Toggle navigation menu">☰</button>
         <div className="brand">
           <span className="brand-monogram" aria-hidden="true">SS</span>
           <span className="brand-text"><strong>Sassy Strands</strong></span>
