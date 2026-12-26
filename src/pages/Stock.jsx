@@ -6,6 +6,7 @@ import { useLoad, fetchAll, useLookups, loadItems } from '../lib/data.js'
 import { Page, Card, Alert, Table } from '../components/ui.jsx'
 import { CardSkeleton } from '../components/Skeleton.jsx'
 import MovementForm from '../components/MovementForm.jsx'
+import Modal from '../components/Modal.jsx'
 import { money, qty, date, downloadCsv } from '../lib/format.js'
 
 export default function Stock() {
@@ -50,16 +51,14 @@ export default function Stock() {
       title="Stock"
       subtitle="On-hand quantities are calculated from every IN, OUT, opening and adjustment movement."
       actions={<>
-        {can('inventory.manage') && <button className="primary" onClick={() => setShowForm((s) => !s)}>{showForm ? 'Close' : 'Record movement'}</button>}
+        {can('inventory.manage') && <button className="primary" onClick={() => setShowForm(true)}>Record movement</button>}
         {can('inventory.manage') && <Link className="button" to="/inventory/items/new">New product</Link>}
         <button onClick={exportCsv}>Export CSV</button>
       </>}
     >
-      {showForm && (
-        <Card title="Record a stock movement">
-          <MovementForm items={items.data} locations={lookups.data?.locations} onSaved={stock.reload} />
-        </Card>
-      )}
+      <Modal open={showForm} onClose={() => setShowForm(false)} title="Record a stock movement">
+        <MovementForm items={items.data} locations={lookups.data?.locations} onSaved={() => { stock.reload(); setShowForm(false) }} />
+      </Modal>
       <Card>
         <div className="filters">
           <input type="search" placeholder="Search product" value={f.q} onChange={set('q')} aria-label="Search product" />

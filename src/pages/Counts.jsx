@@ -5,6 +5,7 @@ import { useAuth } from '../auth.jsx'
 import { useLoad, useLookups, loadItems, fetchAll } from '../lib/data.js'
 import { Page, Card, Alert, Table, Field, ItemPicker, ActionResult, useAction, Badge } from '../components/ui.jsx'
 import { CardSkeleton } from '../components/Skeleton.jsx'
+import Modal from '../components/Modal.jsx'
 import { date, today, money } from '../lib/format.js'
 
 const SOURCES = {
@@ -22,6 +23,8 @@ export default function Counts() {
   const items = useLoad(loadItems, [])
   const counts = useLoad(() => fetchAll(() => supabase.from('v_count_variance').select('*').order('count_date', { ascending: false }).order('id')), [])
   const [f, setF] = useState({ source: '', label: '', onlyVariance: true, q: '' })
+  const [showNew, setShowNew] = useState(false)
+  const [confirmRow, setConfirmRow] = useState(null)
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
   const apply = useAction()
 
@@ -30,14 +33,37 @@ export default function Counts() {
     (!f.source || c.source === f.source) && (!f.label || c.source_label === f.label) &&
     (!f.onlyVariance || c.variance !== 0) && (!f.q || c.item_name.toLowerCase().includes(f.q.toLowerCase())))
 
-  const post = (c) => {
-    if (!window.confirm(`Post an adjustment of ${c.variance > 0 ? '+' : ''}${c.variance} for ${c.item_name} dated ${c.count_date}?`)) return
-    apply.run(async () => { await rpc('apply_count', { p_count_id: c.id }); counts.reload() }, 'Adjustment posted.')
+  const post = async () => {
+    const c = confirmRow
+    if (!c) return
+    const ok = await apply.run(async () => { await rpc('apply_count', { p_count_id: c.id }); counts.reload() }, 'Adjustment posted.')
+    if (ok) setConfirmRow(null)
   }
 
   return (
-    <Page title="Counts & audit" subtitle="Compare physical counts and spreadsheet snapshots with the balance calculated from movements.">
-      {can('inventory.manage') && <NewCount items={items.data} locations={lookups.data?.locations} onSaved={counts.reload} />}
+    <Page
+      title="Counts & audit"
+      subtitle="Compare physical counts and spreadsheet snapshots with the balance calculated from movements."
+      actions={can('inventory.manage') && <button className="primary" onClick={() => setShowNew(true)}>New count</button>}
+    >
+      <NewCountModal open={showNew} onClose={() => setShowNew(false)} items={items.data} locations={lookups.data?.locations} onSaved={() => { counts.reload(); setShowNew(false) }} />
+
+      <Modal
+        open={!!confirmRow}
+        onClose={() => setConfirmRow(null)}
+        title="Post stock adjustment"
+        footer={<>
+          <button type="button" onClick={() => setConfirmRow(null)}>Cancel</button>
+          <button type="button" className="primary" disabled={apply.busy} onClick={post}>Post adjustment</button>
+        </>}
+      >
+        {confirmRow && (
+          <p>
+            Post an adjustment of <b>{confirmRow.variance > 0 ? `+${confirmRow.variance}` : confirmRow.variance}</b> for <b>{confirmRow.item_name}</b> dated {date(confirmRow.count_date)}?
+          </p>
+        )}
+      </Modal>
+
       <Card>
         <div className="filters">
           <select value={f.source} onChange={set('source')} aria-label="Source">
@@ -65,7 +91,7 @@ export default function Counts() {
               { key: 'unit_price', label: 'Sheet price', num: true, render: (c) => money(c.unit_price) },
               {
                 key: 'act', label: '', render: (c) => c.adjustment_id ? <Badge value="APPROVED" label="Adjusted" />
-                  : can('inventory.manage') && c.variance !== 0 ? <button className="small" disabled={apply.busy} onClick={() => post(c)}>Post adjustment</button> : null,
+                  : can('inventory.manage') && c.variance !== 0 ? <button className="small" disabled={apply.busy} onClick={() => setConfirmRow(c)}>Post adjustment</button> : null,
               },
             ]}
             rows={rows}
@@ -77,7 +103,7 @@ export default function Counts() {
   )
 }
 
-function NewCount({ items, locations, onSaved }) {
+function NewCountModal({ open, onClose, items, locations, onSaved }) {
   const [f, setF] = useState({ item: null, qty: '', date: today(), location: 'HQ', note: '' })
   const action = useAction()
   const submit = async (e) => {
@@ -85,11 +111,19 @@ function NewCount({ items, locations, onSaved }) {
     const ok = await action.run(() => must(supabase.from('stock_counts').insert({
       item_id: f.item, counted_qty: Number(f.qty), count_date: f.date, location: f.location, source: 'MANUAL', source_label: 'Manual count', note: f.note || null,
     })), 'Count saved. Review the variance below.')
-    if (ok) { setF((x) => ({ ...x, qty: '', note: '' })); onSaved() }
+    if (ok) { setF((x) => ({ ...x, item: null, qty: '', note: '' })); onSaved() }
   }
   return (
-    <Card title="Enter a physical count">
-      <form className="form" onSubmit={submit}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Enter a physical count"
+      footer={<>
+        <button type="button" onClick={onClose}>Cancel</button>
+        <button type="submit" form="new-count-form" className="primary" disabled={action.busy || !f.item}>Save count</button>
+      </>}
+    >
+      <form id="new-count-form" className="form" onSubmit={submit}>
         <Field label="Product" wide><ItemPicker items={items} value={f.item} onChange={(v) => setF({ ...f, item: v })} required /></Field>
         <Field label="Counted quantity"><input type="number" min="0" step="1" value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value })} required /></Field>
         <Field label="Count date"><input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} required /></Field>
@@ -99,9 +133,8 @@ function NewCount({ items, locations, onSaved }) {
           </select>
         </Field>
         <Field label="Note"><input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
-        <div className="form-actions"><button className="primary" disabled={action.busy || !f.item}>Save count</button></div>
         <div className="wide"><ActionResult action={action} /></div>
       </form>
-    </Card>
+    </Modal>
   )
 }

@@ -7,6 +7,7 @@ import { Page, Card, Alert, Table, Badge, Field, ActionResult, useAction } from 
 import { CardSkeleton } from '../components/Skeleton.jsx'
 import { PAGE_SKELETONS } from '../components/pageSkeletons.jsx'
 import MovementForm from '../components/MovementForm.jsx'
+import Modal from '../components/Modal.jsx'
 import { money, qty, date, dateTime } from '../lib/format.js'
 
 export default function ItemDetail() {
@@ -18,6 +19,8 @@ export default function ItemDetail() {
   const byLoc = useLoad(() => must(supabase.from('v_stock_by_location').select('*').eq('item_id', id)), [id])
   const moves = useLoad(() => fetchAll(() => supabase.from('stock_movements').select('*').eq('item_id', id).order('movement_date').order('id')), [id])
   const counts = useLoad(() => must(supabase.from('v_count_variance').select('*').eq('item_id', id).order('count_date', { ascending: false })), [id])
+  const [editOpen, setEditOpen] = useState(false)
+  const [moveOpen, setMoveOpen] = useState(false)
   const reload = () => { item.reload(); byLoc.reload(); moves.reload(); counts.reload() }
 
   // Running balance, newest first for display.
@@ -28,19 +31,33 @@ export default function ItemDetail() {
   if (item.error) return <Alert>{item.error}</Alert>
   const it = item.data
   return (
-    <Page title={it.name} subtitle={it.sku} actions={<Link to="/inventory">← Stock</Link>}>
+    <Page
+      title={it.name}
+      subtitle={it.sku}
+      actions={<>
+        <Link to="/inventory">← Stock</Link>
+        {can('inventory.manage') && <button onClick={() => setEditOpen(true)}>Edit settings</button>}
+        {can('inventory.manage') && <button className="primary" onClick={() => setMoveOpen(true)}>Record movement</button>}
+      </>}
+    >
       <div className="stats">
         <div className="stat">On hand<b>{qty(it.on_hand)}</b></div>
         <div className="stat">Unit price<b>{money(it.unit_price)}</b></div>
         <div className="stat">Stock value<b>{money(it.stock_value)}</b></div>
+        <div className="stat">Reorder level<b>{it.reorder_level || '—'}</b></div>
+        <div className="stat">Status<b><Badge value={it.active ? 'ACTIVE' : 'CANCELED'} label={it.active ? 'Active' : 'Inactive'} /></b></div>
         {(byLoc.data ?? []).length > 1 && byLoc.data.map((l) => <div className="stat" key={l.location}>{l.location}<b>{qty(l.on_hand)}</b></div>)}
       </div>
-      {can('inventory.manage') && <EditItem item={it} onSaved={reload} />}
+
       {can('inventory.manage') && (
-        <Card title="Record movement for this product">
-          <MovementForm itemId={Number(id)} locations={lookups.data?.locations} onSaved={reload} />
-        </Card>
+        <>
+          <EditItemModal open={editOpen} onClose={() => setEditOpen(false)} item={it} onSaved={() => { reload(); setEditOpen(false) }} />
+          <Modal open={moveOpen} onClose={() => setMoveOpen(false)} title={`Record movement · ${it.name}`}>
+            <MovementForm itemId={Number(id)} locations={lookups.data?.locations} onSaved={() => { reload(); setMoveOpen(false) }} />
+          </Modal>
+        </>
       )}
+
       <Card title="Movement history">
         {moves.loading ? <CardSkeleton cols={6} /> : (
           <Table
@@ -76,34 +93,46 @@ export default function ItemDetail() {
   )
 }
 
-function EditItem({ item, onSaved }) {
+function EditItemModal({ open, onClose, item, onSaved }) {
   const [f, setF] = useState({})
-  useEffect(() => setF({ unit_price: item.unit_price ?? '', reorder_level: item.reorder_level, active: item.active }), [item])
   const action = useAction()
-  const save = (e) => {
+  useEffect(() => {
+    if (!open) return
+    setF({ unit_price: item.unit_price ?? '', reorder_level: item.reorder_level, active: item.active })
+    action.setError(null); action.setDone(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, item])
+  const save = async (e) => {
     e.preventDefault()
-    action.run(async () => {
+    const ok = await action.run(async () => {
       await must(supabase.from('items').update({
         unit_price: f.unit_price === '' ? null : Number(f.unit_price),
         reorder_level: Number(f.reorder_level || 0),
         active: f.active,
       }).eq('id', item.item_id))
-      onSaved()
     }, 'Saved. The change is recorded in the audit log.')
+    if (ok) onSaved()
   }
   return (
-    <Card title="Price & settings">
-      <form className="form" onSubmit={save}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Price & settings"
+      footer={<>
+        <button type="button" onClick={onClose}>Cancel</button>
+        <button type="submit" form="edit-item-form" className="primary" disabled={action.busy}>Save</button>
+      </>}
+    >
+      <form id="edit-item-form" className="form" onSubmit={save}>
         <Field label="Unit price (₱)"><input type="number" min="0" step="0.01" value={f.unit_price ?? ''} onChange={(e) => setF({ ...f, unit_price: e.target.value })} /></Field>
         <Field label="Reorder level"><input type="number" min="0" step="1" value={f.reorder_level ?? 0} onChange={(e) => setF({ ...f, reorder_level: e.target.value })} /></Field>
-        <Field label="Status">
+        <Field label="Status" wide>
           <select value={f.active ? '1' : '0'} onChange={(e) => setF({ ...f, active: e.target.value === '1' })}>
             <option value="1">Active</option><option value="0">Inactive (hidden from pickers)</option>
           </select>
         </Field>
-        <div className="form-actions"><button className="primary" disabled={action.busy}>Save</button></div>
         <div className="wide"><ActionResult action={action} /></div>
       </form>
-    </Card>
+    </Modal>
   )
 }

@@ -4,6 +4,7 @@ import { supabase, must, rpc } from '../supabase.js'
 import { useLoad, useStaff, fetchAll } from '../lib/data.js'
 import { Page, Card, Alert, Table, Badge, Field, ActionResult, useAction } from '../components/ui.jsx'
 import { CardSkeleton } from '../components/Skeleton.jsx'
+import Modal from '../components/Modal.jsx'
 import { date, money, today, dateTime } from '../lib/format.js'
 
 // Official receipt (OR) numbers: register booklet ranges, issue them in sequence against client
@@ -14,7 +15,9 @@ export default function OrNumbers() {
   const orders = useLoad(() => must(supabase.from('v_orders').select('id, order_no, client_name, status').order('id', { ascending: false })), [])
   const [status, setStatus] = useState('AVAILABLE')
   const [q, setQ] = useState('')
+  const [showRegister, setShowRegister] = useState(false)
   const [issuing, setIssuing] = useState(null)
+  const [voiding, setVoiding] = useState(null)
   const action = useAction()
 
   const all = ors.data ?? []
@@ -23,16 +26,15 @@ export default function OrNumbers() {
     (!q || `${o.or_no} ${o.payer ?? ''}`.toLowerCase().includes(q.toLowerCase())))
   const orderNo = Object.fromEntries((orders.data ?? []).map((o) => [o.id, o]))
 
-  const voidOr = async (o) => {
-    const reason = window.prompt(`Reason for voiding OR ${o.or_no}?`)
-    if (!reason) return
-    await action.run(async () => { await rpc('void_or', { p_id: o.id, p_reason: reason }); ors.reload() }, `OR ${o.or_no} voided.`)
-  }
-
   return (
-    <Page title="OR numbers" subtitle={next ? `Next available: ${next.or_no}` : 'No available OR numbers — register a booklet range.'}>
-      <RegisterRange onSaved={ors.reload} />
-      {issuing && <IssueOr or={issuing} orders={orders.data ?? []} onClose={() => setIssuing(null)} onSaved={() => { setIssuing(null); ors.reload() }} />}
+    <Page
+      title="OR numbers"
+      subtitle={next ? `Next available: ${next.or_no}` : 'No available OR numbers — register a booklet range.'}
+      actions={<button className="primary" onClick={() => setShowRegister(true)}>Register booklet / range</button>}
+    >
+      <RegisterRangeModal open={showRegister} onClose={() => setShowRegister(false)} onSaved={() => { ors.reload(); setShowRegister(false) }} />
+      <IssueOrModal or={issuing} orders={orders.data ?? []} onClose={() => setIssuing(null)} onSaved={() => { setIssuing(null); ors.reload() }} />
+      <VoidOrModal or={voiding} onClose={() => setVoiding(null)} onSaved={(msg) => { setVoiding(null); action.setDone(msg); ors.reload() }} />
       <Card>
         <div className="filters">
           <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
@@ -61,7 +63,7 @@ export default function OrNumbers() {
               { key: 'act', label: '', render: (o) => (
                 <div className="actions">
                   {o.status === 'AVAILABLE' && <button className="small primary" onClick={() => setIssuing(o)}>Issue</button>}
-                  {o.status !== 'VOIDED' && <button className="small danger" onClick={() => voidOr(o)}>Void</button>}
+                  {o.status !== 'VOIDED' && <button className="small danger" onClick={() => setVoiding(o)}>Void</button>}
                 </div>
               ) },
             ]}
@@ -74,7 +76,7 @@ export default function OrNumbers() {
   )
 }
 
-function RegisterRange({ onSaved }) {
+function RegisterRangeModal({ open, onClose, onSaved }) {
   const [f, setF] = useState({ prefix: '', start: '', end: '', pad: '0' })
   const action = useAction()
   const submit = async (e) => {
@@ -84,44 +86,92 @@ function RegisterRange({ onSaved }) {
     if (n !== undefined) { setF({ ...f, start: '', end: '' }); onSaved() }
   }
   return (
-    <Card title="Register a booklet / range">
-      <form className="form" onSubmit={submit}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Register a booklet / range"
+      footer={<>
+        <button type="button" onClick={onClose}>Cancel</button>
+        <button type="submit" form="register-or-form" className="primary" disabled={action.busy}>Register</button>
+      </>}
+    >
+      <form id="register-or-form" className="form" onSubmit={submit}>
         <Field label="Prefix" hint="Optional, e.g. A-"><input value={f.prefix} onChange={(e) => setF({ ...f, prefix: e.target.value })} /></Field>
         <Field label="First number"><input type="number" min="1" step="1" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} required /></Field>
         <Field label="Last number"><input type="number" min="1" step="1" value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} required /></Field>
         <Field label="Digits" hint="Zero-pad to this many digits (0 = none)"><input type="number" min="0" max="12" value={f.pad} onChange={(e) => setF({ ...f, pad: e.target.value })} /></Field>
-        <div className="form-actions"><button className="primary" disabled={action.busy}>Register</button></div>
         <div className="wide"><ActionResult action={action} /></div>
       </form>
-    </Card>
+    </Modal>
   )
 }
 
-function IssueOr({ or, orders, onClose, onSaved }) {
+function IssueOrModal({ or, orders, onClose, onSaved }) {
   const [f, setF] = useState({ order: '', payer: '', amount: '', date: today() })
   const action = useAction()
   const submit = async (e) => {
     e.preventDefault()
+    if (!or) return
     const ok = await action.run(() => rpc('issue_or', {
       p_id: or.id, p_issued_on: f.date, p_amount: Number(f.amount), p_payer: f.payer || null, p_order_id: f.order ? Number(f.order) : null,
     }))
-    if (ok) onSaved()
+    if (ok) { setF({ order: '', payer: '', amount: '', date: today() }); onSaved() }
   }
   return (
-    <Card title={`Issue OR ${or.or_no}`} actions={<button onClick={onClose}>Close</button>}>
-      <form className="form" onSubmit={submit}>
-        <Field label="For order (optional)">
-          <select value={f.order} onChange={(e) => setF({ ...f, order: e.target.value })}>
-            <option value="">— none —</option>
-            {orders.filter((o) => o.status !== 'CANCELED').map((o) => <option key={o.id} value={o.id}>{o.order_no} · {o.client_name}</option>)}
-          </select>
-        </Field>
-        <Field label="Payer" hint={f.order ? 'Blank = the order’s client' : null}><input value={f.payer} onChange={(e) => setF({ ...f, payer: e.target.value })} required={!f.order} /></Field>
-        <Field label="Amount (₱)"><input type="number" min="0" step="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} required /></Field>
-        <Field label="Date"><input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} required /></Field>
-        <div className="form-actions"><button className="primary" disabled={action.busy}>Issue</button></div>
-        <div className="wide"><ActionResult action={action} /></div>
-      </form>
-    </Card>
+    <Modal
+      open={!!or}
+      onClose={onClose}
+      title={or ? `Issue OR ${or.or_no}` : 'Issue OR'}
+      footer={<>
+        <button type="button" onClick={onClose}>Cancel</button>
+        <button type="submit" form="issue-or-form" className="primary" disabled={action.busy}>Issue</button>
+      </>}
+    >
+      {or && (
+        <form id="issue-or-form" className="form" onSubmit={submit}>
+          <Field label="For order (optional)" wide>
+            <select value={f.order} onChange={(e) => setF({ ...f, order: e.target.value })}>
+              <option value="">— none —</option>
+              {orders.filter((o) => o.status !== 'CANCELED').map((o) => <option key={o.id} value={o.id}>{o.order_no} · {o.client_name}</option>)}
+            </select>
+          </Field>
+          <Field label="Payer" hint={f.order ? 'Blank = the order’s client' : null}><input value={f.payer} onChange={(e) => setF({ ...f, payer: e.target.value })} required={!f.order} /></Field>
+          <Field label="Amount (₱)"><input type="number" min="0" step="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} required /></Field>
+          <Field label="Date" wide><input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} required /></Field>
+          <div className="wide"><ActionResult action={action} /></div>
+        </form>
+      )}
+    </Modal>
+  )
+}
+
+function VoidOrModal({ or, onClose, onSaved }) {
+  const [reason, setReason] = useState('')
+  const action = useAction()
+  const submit = async (e) => {
+    e.preventDefault()
+    if (!or) return
+    const ok = await action.run(() => rpc('void_or', { p_id: or.id, p_reason: reason.trim() }))
+    if (ok) { setReason(''); onSaved(`OR ${or.or_no} voided.`) }
+  }
+  return (
+    <Modal
+      open={!!or}
+      onClose={onClose}
+      title={or ? `Void OR ${or.or_no}` : 'Void OR'}
+      footer={<>
+        <button type="button" onClick={onClose}>Cancel</button>
+        <button type="submit" form="void-or-form" className="danger" disabled={action.busy || !reason.trim()}>Void OR</button>
+      </>}
+    >
+      {or && (
+        <form id="void-or-form" className="form" onSubmit={submit}>
+          <Field label="Reason for voiding" hint="Required. OR numbers are never deleted." wide>
+            <input value={reason} onChange={(e) => setReason(e.target.value)} autoComplete="off" required />
+          </Field>
+          <div className="wide"><ActionResult action={action} /></div>
+        </form>
+      )}
+    </Modal>
   )
 }

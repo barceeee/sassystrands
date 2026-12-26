@@ -6,6 +6,7 @@ import { useLoad, useLookups, useStaff, loadItems, fetchAll } from '../lib/data.
 import { Page, Card, Alert, Table, Badge } from '../components/ui.jsx'
 import { CardSkeleton } from '../components/Skeleton.jsx'
 import MovementForm from '../components/MovementForm.jsx'
+import Modal from '../components/Modal.jsx'
 import { date, dateTime, qty, downloadCsv } from '../lib/format.js'
 
 const monthStart = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).toLocaleDateString('en-CA') }
@@ -15,6 +16,7 @@ export default function Movements() {
   const staff = useStaff()
   const lookups = useLookups()
   const items = useLoad(loadItems, [])
+  const [showMove, setShowMove] = useState(false)
   const [f, setF] = useState({ from: monthStart(), to: '', type: '', q: '' })
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
   const moves = useLoad(() => fetchAll(() => {
@@ -33,12 +35,14 @@ export default function Movements() {
   const sum = (t) => rows.filter((m) => m.movement_type === t).reduce((a, m) => a + m.qty, 0)
 
   return (
-    <Page title="Stock movements" subtitle="Every change to stock, with who recorded it and when.">
-      {can('inventory.manage') && (
-        <Card title="Record a movement">
-          <MovementForm items={items.data} locations={lookups.data?.locations} onSaved={moves.reload} />
-        </Card>
-      )}
+    <Page
+      title="Stock movements"
+      subtitle="Every change to stock, with who recorded it and when."
+      actions={can('inventory.manage') && <button className="primary" onClick={() => setShowMove(true)}>Record movement</button>}
+    >
+      <Modal open={showMove} onClose={() => setShowMove(false)} title="Record a movement">
+        <MovementForm items={items.data} locations={lookups.data?.locations} onSaved={() => { moves.reload(); setShowMove(false) }} />
+      </Modal>
       <Card>
         <div className="filters">
           <label>From <input type="date" value={f.from} onChange={set('from')} /></label>

@@ -5,6 +5,7 @@ import { useAuth } from '../auth.jsx'
 import { useLoad, useLookups, loadItems, fetchAll } from '../lib/data.js'
 import { Page, Card, Alert, Table, Badge, Field, ItemPicker, ActionResult, useAction } from '../components/ui.jsx'
 import { PAGE_SKELETONS } from '../components/pageSkeletons.jsx'
+import Modal from '../components/Modal.jsx'
 import { date, money, today } from '../lib/format.js'
 import { normaliseSerial } from '../lib/scan.js'
 
@@ -36,6 +37,7 @@ export default function OrderDetail() {
     ? (await fetchAll(() => supabase.rpc('piece_board').is('order_line_id', null))).filter((p) => p.stage !== 'REJECTED')
     : []), [receiving])
   const [selected, setSelected] = useState(null)
+  const [showAddLine, setShowAddLine] = useState(false)
   const action = useAction()
   const reload = () => { order.reload(); lines.reload(); pieces.reload(); unlinkedPieces.reload() }
 
@@ -61,6 +63,7 @@ export default function OrderDetail() {
       subtitle={<>Ordered {date(o.order_date ?? o.created_at)} · <Badge value={o.fulfillment_status} /> {o.status !== 'OPEN' && <Badge value={o.status} />}</>}
       actions={<>
         <Link to="/orders">← Orders</Link>
+        {manage && o.status === 'OPEN' && <button className="primary" onClick={() => setShowAddLine(true)}>Add line</button>}
         {manage && o.status === 'OPEN' && <button onClick={() => window.confirm('Cancel the whole order?') && setStatus('CANCELED')}>Cancel order</button>}
         {manage && o.status === 'OPEN' && <button onClick={() => setStatus('CLOSED')}>Close order</button>}
         {manage && o.status !== 'OPEN' && <button onClick={() => setStatus('OPEN')}>Reopen</button>}
@@ -70,7 +73,7 @@ export default function OrderDetail() {
       {o.notes && <p className="muted">{o.notes}</p>}
       {o.has_over_allocation && <Alert kind="warning">Some lines have more units in production/shipped than were ordered (usually from the imported sheet). Check the highlighted lines.</Alert>}
 
-      <Card title="Lines">
+      <Card title="Lines" actions={manage && o.status === 'OPEN' && <button className="small" onClick={() => setShowAddLine(true)}>+ Add line</button>}>
         <Alert>{lines.error}</Alert>
         <Table
           columns={[
@@ -101,8 +104,17 @@ export default function OrderDetail() {
         />
       </Card>
 
-      {selected && <AllocateLine line={selected} unlinked={unlinked} manage={manage} receiving={receiving} onClose={() => setSelected(null)} onSaved={() => { setSelected(null); reload() }} />}
-      {manage && o.status === 'OPEN' && <AddLine orderId={Number(id)} onSaved={reload} />}
+      <AllocateLineModal
+        line={selected}
+        unlinked={unlinked}
+        manage={manage}
+        receiving={receiving}
+        onClose={() => setSelected(null)}
+        onSaved={() => { setSelected(null); reload() }}
+      />
+      {manage && o.status === 'OPEN' && (
+        <AddLineModal open={showAddLine} onClose={() => setShowAddLine(false)} orderId={Number(id)} onSaved={() => { setShowAddLine(false); reload() }} />
+      )}
 
       <Card title="Pieces on this order" actions={<Link to="/production">Production board</Link>}>
         <Alert>{pieces.error || unlinkedPieces.error}</Alert>
@@ -165,10 +177,10 @@ function LinePieces({ line, pieces, canShip, receiving, onChanged }) {
   )
 }
 
-function AllocateLine({ line, unlinked, manage, receiving, onClose, onSaved }) {
+function AllocateLineModal({ line, unlinked, manage, receiving, onClose, onSaved }) {
   const lookups = useLookups()
   const [mode, setMode] = useState(receiving ? 'link' : 'stock')
-  const [f, setF] = useState({ qty: line.remaining, location: 'HQ', date: today(), note: '', serials: '', pick: '' })
+  const [f, setF] = useState({ qty: line?.remaining ?? 1, location: 'HQ', date: today(), note: '', serials: '', pick: '' })
   const action = useAction()
   const serialList = () => [...new Set(f.serials.split(/[\s,;]+/).map(normaliseSerial).filter(Boolean))]
   const addPick = (serial) => {
@@ -177,46 +189,58 @@ function AllocateLine({ line, unlinked, manage, receiving, onClose, onSaved }) {
   }
   const submit = async (e) => {
     e.preventDefault()
+    if (!line) return
     const ok = await action.run(() => (mode === 'link'
       ? rpc('link_pieces', { p_order_line_id: line.id, p_serials: serialList() })
       : rpc('ship_from_stock', { p_line_id: line.id, p_qty: Number(f.qty), p_location: f.location, p_date: f.date, p_note: f.note || null })))
-    if (ok) onSaved()
+    if (ok) { setF({ qty: 1, location: 'HQ', date: today(), note: '', serials: '', pick: '' }); onSaved() }
   }
   return (
-    <Card title={`${line.item_name} — ${line.remaining} not started`} actions={<button onClick={onClose}>Close</button>}>
-      <form className="form" onSubmit={submit}>
-        <Field label="Action">
-          <select value={mode} onChange={(e) => setMode(e.target.value)}>
-            {receiving && <option value="link">Link pieces</option>}
-            {manage && <option value="stock">Ship from existing stock</option>}
-          </select>
-        </Field>
-        {mode === 'link' ? (<>
-          <Field label="Serials (scan or type, one per line)" wide>
-            <textarea rows="4" value={f.serials} onChange={(e) => setF({ ...f, serials: e.target.value })} placeholder="SS-000001" required />
-          </Field>
-          <Field label="Or pick an unlinked piece" wide>
-            <select value={f.pick} onChange={(e) => addPick(e.target.value)}>
-              <option value="">— choose piece ({unlinked.length}) —</option>
-              {unlinked.slice(0, 300).map((p) => <option key={p.serial} value={p.serial}>{p.serial} · {p.stage_label}{p.item_name ? ` · ${p.item_name}` : ''}</option>)}
+    <Modal
+      open={!!line}
+      onClose={onClose}
+      title={line ? `${line.item_name} — ${line.remaining} not started` : 'Link / ship from stock'}
+      footer={<>
+        <button type="button" onClick={onClose}>Cancel</button>
+        <button type="submit" form="allocate-line-form" className="primary" disabled={action.busy}>
+          {mode === 'link' ? 'Link pieces' : 'Record shipment (stock OUT)'}
+        </button>
+      </>}
+    >
+      {line && (
+        <form id="allocate-line-form" className="form" onSubmit={submit}>
+          <Field label="Action" wide>
+            <select value={mode} onChange={(e) => setMode(e.target.value)}>
+              {receiving && <option value="link">Link pieces</option>}
+              {manage && <option value="stock">Ship from existing stock</option>}
             </select>
           </Field>
-        </>) : (<>
-          <Field label="Quantity"><input type="number" min="1" max={line.remaining} step="1" value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value })} required /></Field>
-          <Field label="From location">
-            <select value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })}>{(lookups.data?.locations ?? []).map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}</select>
-          </Field>
-          <Field label="Ship date"><input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
-          <Field label="Note" wide><input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
-        </>)}
-        <div className="form-actions"><button className="primary" disabled={action.busy}>{mode === 'link' ? 'Link pieces' : 'Record shipment (stock OUT)'}</button></div>
-        <div className="wide"><ActionResult action={action} /></div>
-      </form>
-    </Card>
+          {mode === 'link' ? (<>
+            <Field label="Serials (scan or type, one per line)" wide>
+              <textarea rows="4" value={f.serials} onChange={(e) => setF({ ...f, serials: e.target.value })} placeholder="SS-000001" required />
+            </Field>
+            <Field label="Or pick an unlinked piece" wide>
+              <select value={f.pick} onChange={(e) => addPick(e.target.value)}>
+                <option value="">— choose piece ({unlinked.length}) —</option>
+                {unlinked.slice(0, 300).map((p) => <option key={p.serial} value={p.serial}>{p.serial} · {p.stage_label}{p.item_name ? ` · ${p.item_name}` : ''}</option>)}
+              </select>
+            </Field>
+          </>) : (<>
+            <Field label="Quantity"><input type="number" min="1" max={line.remaining} step="1" value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value })} required /></Field>
+            <Field label="From location">
+              <select value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })}>{(lookups.data?.locations ?? []).map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}</select>
+            </Field>
+            <Field label="Ship date"><input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
+            <Field label="Note" wide><input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
+          </>)}
+          <div className="wide"><ActionResult action={action} /></div>
+        </form>
+      )}
+    </Modal>
   )
 }
 
-function AddLine({ orderId, onSaved }) {
+function AddLineModal({ open, onClose, orderId, onSaved }) {
   const items = useLoad(loadItems, [])
   const [f, setF] = useState({ item: null, qty: '', group_label: '' })
   const action = useAction()
@@ -228,14 +252,21 @@ function AddLine({ orderId, onSaved }) {
     if (ok) { setF({ item: null, qty: '', group_label: f.group_label }); onSaved() }
   }
   return (
-    <Card title="Add a line">
-      <form className="form" onSubmit={submit}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Add a line"
+      footer={<>
+        <button type="button" onClick={onClose}>Cancel</button>
+        <button type="submit" form="add-line-form" className="primary" disabled={action.busy || !f.item}>Add line</button>
+      </>}
+    >
+      <form id="add-line-form" className="form" onSubmit={submit}>
         <Field label="Product" wide><ItemPicker items={items.data} value={f.item} onChange={(v) => setF({ ...f, item: v })} required /></Field>
         <Field label="Qty"><input type="number" min="1" step="1" value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value })} required /></Field>
         <Field label="Group (optional)"><input value={f.group_label} onChange={(e) => setF({ ...f, group_label: e.target.value })} /></Field>
-        <div className="form-actions"><button className="primary" disabled={action.busy || !f.item}>Add line</button></div>
         <div className="wide"><ActionResult action={action} /></div>
       </form>
-    </Card>
+    </Modal>
   )
 }

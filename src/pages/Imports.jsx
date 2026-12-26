@@ -4,6 +4,7 @@ import { supabase, must, rpc } from '../supabase.js'
 import { useLoad, useStaff } from '../lib/data.js'
 import { Page, Card, Alert, Loading, Table, Badge, ActionResult, useAction } from '../components/ui.jsx'
 import FlagTable from '../components/FlagTable.jsx'
+import Modal from '../components/Modal.jsx'
 import { dateTime, qty } from '../lib/format.js'
 
 const KIND_LABELS = {
@@ -17,6 +18,7 @@ export default function Imports() {
   const navigate = useNavigate()
   const staff = useStaff()
   const batches = useLoad(() => must(supabase.from('import_batches').select('*').order('imported_at', { ascending: false })), [])
+  const [uploadOpen, setUploadOpen] = useState(false)
   const [parsed, setParsed] = useState(null)
   const [file, setFile] = useState(null)
   const parse = useAction()
@@ -26,10 +28,11 @@ export default function Imports() {
     const f = e.target.files?.[0]
     setParsed(null); setFile(f ?? null)
     if (!f) return
-    await parse.run(async () => {
+    const ok = await parse.run(async () => {
       const { parseWorkbook } = await import('../import/index.js') // ExcelJS is large; load it only here
       setParsed(await parseWorkbook(await f.arrayBuffer()))
     })
+    if (ok) setUploadOpen(false)
   }
 
   const doImport = async () => {
@@ -42,18 +45,30 @@ export default function Imports() {
   const notImported = parsed?.flags.filter((x) => x.outcome === 'NOT_IMPORTED' && x.severity === 'ERROR').length ?? 0
 
   return (
-    <Page title="Spreadsheet import" subtitle="Bring the client's existing Excel files in. Rows that cannot be read cleanly are flagged, never silently dropped.">
-      <Card title="1. Choose a file">
+    <Page
+      title="Spreadsheet import"
+      subtitle="Bring the client's existing Excel files in. Rows that cannot be read cleanly are flagged, never silently dropped."
+      actions={<button className="primary" onClick={() => setUploadOpen(true)}>Import spreadsheet</button>}
+    >
+      <Modal
+        open={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        title="Choose a spreadsheet"
+        footer={<button type="button" onClick={() => setUploadOpen(false)}>Close</button>}
+      >
         <div className="dropzone">
           <input type="file" accept=".xlsx" onChange={onFile} aria-label="Excel file" />
           <p className="muted small">Supported: HAIR BUNDLE AND CLOSURE INVENTORY · AVAILABLE STOCKS · MONITORING CLIENTS ORDER. Import the inventory tracker first, then available stocks, then client orders.</p>
         </div>
         {parse.busy && <Loading />}
         <Alert>{parse.error}</Alert>
-      </Card>
+      </Modal>
 
       {parsed && (
-        <Card title={`2. Review: ${KIND_LABELS[parsed.kind]}`} actions={<button className="primary" onClick={doImport} disabled={save.busy}>{save.busy ? 'Importing…' : 'Import now'}</button>}>
+        <Card title={`Review: ${KIND_LABELS[parsed.kind]}`} actions={<>
+          <button onClick={() => { setParsed(null); setFile(null) }}>Clear</button>
+          <button className="primary" onClick={doImport} disabled={save.busy}>{save.busy ? 'Importing…' : 'Import now'}</button>
+        </>}>
           <div className="stats">
             {Object.entries(parsed.summary).filter(([, v]) => typeof v === 'number').map(([k, v]) => (
               <div className="stat" key={k}>{k.replace(/_/g, ' ')}<b>{k.includes('value') ? `₱${qty(Math.round(v))}` : qty(v)}</b></div>

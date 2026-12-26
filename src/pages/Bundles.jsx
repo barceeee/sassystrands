@@ -4,6 +4,7 @@ import { useAuth } from '../auth.jsx'
 import { useLoad, loadItems } from '../lib/data.js'
 import { Page, Card, Alert, Table, Badge, Field, ItemPicker, ActionResult, useAction } from '../components/ui.jsx'
 import { CardSkeleton } from '../components/Skeleton.jsx'
+import Modal from '../components/Modal.jsx'
 import { money, date, today } from '../lib/format.js'
 
 // Pre-packed "for sale" bundles (SSKB codes). Kept separate from stock balances: see README assumptions.
@@ -12,6 +13,7 @@ export default function Bundles() {
   const bundles = useLoad(() => must(supabase.from('v_sale_bundles').select('*').order('code')), [])
   const items = useLoad(loadItems, [])
   const [status, setStatus] = useState('AVAILABLE')
+  const [showNew, setShowNew] = useState(false)
   const action = useAction()
   const rows = (bundles.data ?? [])
     .filter((b) => !status || b.status === status)
@@ -25,8 +27,12 @@ export default function Bundles() {
   }, `${b.code} updated.`)
 
   return (
-    <Page title="Sale bundles" subtitle={`${available.length} available · ${money(available.reduce((t, b) => t + Number(b.price ?? 0), 0))} total asking price`}>
-      {can('inventory.manage') && <NewBundle items={items.data} onSaved={bundles.reload} />}
+    <Page
+      title="Sale bundles"
+      subtitle={`${available.length} available · ${money(available.reduce((t, b) => t + Number(b.price ?? 0), 0))} total asking price`}
+      actions={can('inventory.manage') && <button className="primary" onClick={() => setShowNew(true)}>New bundle</button>}
+    >
+      <NewBundleModal open={showNew} onClose={() => setShowNew(false)} items={items.data} onSaved={() => { bundles.reload(); setShowNew(false) }} />
       <Card>
         <div className="filters">
           <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
@@ -53,7 +59,7 @@ export default function Bundles() {
   )
 }
 
-function NewBundle({ items, onSaved }) {
+function NewBundleModal({ open, onClose, items, onSaved }) {
   const [code, setCode] = useState('SSKB#')
   const [price, setPrice] = useState('')
   const [lines, setLines] = useState([{ item: null, qty: 1 }])
@@ -67,8 +73,16 @@ function NewBundle({ items, onSaved }) {
     if (ok) { setCode('SSKB#'); setPrice(''); setLines([{ item: null, qty: 1 }]); onSaved() }
   }
   return (
-    <Card title="New sale bundle">
-      <form className="form" onSubmit={submit}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="New sale bundle"
+      footer={<>
+        <button type="button" onClick={onClose}>Cancel</button>
+        <button type="submit" form="new-bundle-form" className="primary" disabled={action.busy || !lines.some((l) => l.item)}>Create bundle</button>
+      </>}
+    >
+      <form id="new-bundle-form" className="form" onSubmit={submit}>
         <Field label="Code"><input value={code} onChange={(e) => setCode(e.target.value)} required pattern=".*\d.*" /></Field>
         <Field label="Bundle price (₱)"><input type="number" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
         {lines.map((l, i) => (
@@ -80,10 +94,9 @@ function NewBundle({ items, onSaved }) {
         ))}
         <div className="form-actions">
           <button type="button" onClick={() => setLines([...lines, { item: null, qty: 1 }])}>Add product</button>
-          <button className="primary" disabled={action.busy || !lines.some((l) => l.item)}>Create bundle</button>
         </div>
         <div className="wide"><ActionResult action={action} /></div>
       </form>
-    </Card>
+    </Modal>
   )
 }

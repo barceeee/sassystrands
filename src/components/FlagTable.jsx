@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Table, Badge } from './ui.jsx'
+import { Table, Badge, Field } from './ui.jsx'
+import Modal from './Modal.jsx'
 import { titleCase } from '../lib/format.js'
 
 const OUTCOME = {
@@ -11,12 +12,23 @@ const OUTCOME = {
 // Row-level import problems with filters. Used for the pre-import preview and for saved imports.
 export default function FlagTable({ flags, onResolve, busy }) {
   const [f, setF] = useState({ severity: 'ERROR_WARNING', code: '', sheet: '', open: true })
+  const [resolving, setResolving] = useState(null)
+  const [note, setNote] = useState('')
   const codes = useMemo(() => [...new Set(flags.map((x) => x.code))].sort(), [flags])
   const sheets = useMemo(() => [...new Set(flags.map((x) => x.sheet))], [flags])
   const rows = flags.filter((x) =>
     (f.severity === 'ERROR_WARNING' ? x.severity !== 'INFO' : !f.severity || x.severity === f.severity) &&
     (!f.code || x.code === f.code) && (!f.sheet || x.sheet === f.sheet) && (!onResolve || !f.open || !x.resolved))
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+
+  const submitResolve = (e) => {
+    e.preventDefault()
+    if (!resolving) return
+    onResolve(resolving, note.trim())
+    setResolving(null)
+    setNote('')
+  }
+
   return (
     <>
       <div className="filters">
@@ -48,12 +60,30 @@ export default function FlagTable({ flags, onResolve, busy }) {
             {x.resolved && <div className="small"><Badge value="APPROVED" label="Resolved" /> {x.resolution_note}</div>}
           </> },
           ...(onResolve ? [{ key: 'act', label: '', render: (x) => !x.resolved && x.severity !== 'INFO' && (
-            <button className="small" disabled={busy} onClick={() => { const note = window.prompt('How was this resolved? (optional)'); if (note !== null) onResolve(x, note) }}>Mark resolved</button>
+            <button className="small" disabled={busy} onClick={() => { setNote(''); setResolving(x) }}>Mark resolved</button>
           ) }] : []),
         ]}
         rows={rows.slice(0, 1000).map((x, i) => ({ ...x, _k: x.id ?? i }))}
         empty="No problems match these filters."
       />
+      <Modal
+        open={!!resolving}
+        onClose={() => setResolving(null)}
+        title="Resolve import flag"
+        footer={<>
+          <button type="button" onClick={() => setResolving(null)}>Cancel</button>
+          <button type="submit" form="resolve-flag-form" className="primary" disabled={busy}>Mark resolved</button>
+        </>}
+      >
+        {resolving && (
+          <form id="resolve-flag-form" className="form" onSubmit={submitResolve}>
+            <p className="muted small wide">{resolving.sheet} · {titleCase(resolving.code)}: {resolving.message}</p>
+            <Field label="How was this resolved?" hint="Optional" wide>
+              <input value={note} onChange={(e) => setNote(e.target.value)} autoComplete="off" />
+            </Field>
+          </form>
+        )}
+      </Modal>
     </>
   )
 }

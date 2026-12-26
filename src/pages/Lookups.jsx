@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase, must } from '../supabase.js'
 import { useLoad, loadLookups } from '../lib/data.js'
-import { Page, Card, Alert, Table, Field, ActionResult, useAction } from '../components/ui.jsx'
+import { Page, Card, Alert, Table, Badge, Field, ActionResult, useAction } from '../components/ui.jsx'
 import { PAGE_SKELETONS } from '../components/pageSkeletons.jsx'
+import Modal from '../components/Modal.jsx'
 import './Lookups.css'
 
 // Controlled lists used everywhere instead of free text. Codes are permanent; labels and
-// active flags can change. Values are deactivated, never deleted, so history stays readable.
+// active flags can change via modals. Values are deactivated, never deleted, so history stays readable.
 const LISTS = [
   { table: 'styles', title: 'Textures / styles', codeHint: 'e.g. BODY_WAVE', key: 'styles' },
   { table: 'lace_types', title: 'Lace types', codeHint: 'e.g. HD', key: 'laceTypes' },
@@ -34,35 +35,112 @@ export default function Lookups() {
 }
 
 function LookupList({ list, rows, onSaved }) {
+  const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState(null)
+  const action = useAction()
+  return (
+    <Card
+      title={list.title}
+      actions={<>
+        <span className="muted small">{rows.length} {rows.length === 1 ? 'value' : 'values'}</span>
+        <button className="small primary" onClick={() => setAdding(true)}>Add</button>
+      </>}
+    >
+      <div className="lookup-table">
+        <Table
+          rowKey="code"
+          columns={[
+            { key: 'code', label: 'Code', render: (r) => <span className="code">{breakable(r.code)}</span> },
+            { key: 'label', label: 'Label' },
+            { key: 'active', label: 'Status', render: (r) => <Badge value={r.active ? 'ACTIVE' : 'CANCELED'} label={r.active ? 'Active' : 'Inactive'} /> },
+            { key: 'act', label: '', render: (r) => <button className="small" onClick={() => setEditing(r)}>Edit</button> },
+          ]}
+          rows={rows}
+          empty="No values yet."
+        />
+      </div>
+      <AddLookupModal open={adding} onClose={() => setAdding(false)} list={list} onSaved={() => { setAdding(false); action.setDone('Added.'); onSaved() }} />
+      <EditLookupModal row={editing} onClose={() => setEditing(null)} list={list} onSaved={() => { setEditing(null); action.setDone('Updated.'); onSaved() }} />
+      <ActionResult action={action} />
+    </Card>
+  )
+}
+
+function AddLookupModal({ open, onClose, list, onSaved }) {
   const [f, setF] = useState({ code: '', label: '' })
   const action = useAction()
-  const add = async (e) => {
+  useEffect(() => {
+    if (!open) return
+    setF({ code: '', label: '' })
+    action.setError(null); action.setDone(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+  const submit = async (e) => {
     e.preventDefault()
     const code = f.code.trim().toUpperCase().replace(/\s+/g, '_')
     const ok = await action.run(() => must(supabase.from(list.table).insert({ code, label: f.label.trim(), sort_order: 500 })), 'Added.')
-    if (ok) { setF({ code: '', label: '' }); onSaved() }
+    if (ok) onSaved()
   }
-  const update = (row, patch) => action.run(async () => { await must(supabase.from(list.table).update(patch).eq('code', row.code)); onSaved() })
+  const formId = `add-${list.table}-form`
   return (
-    <Card title={list.title} actions={<span className="muted small">{rows.length} {rows.length === 1 ? 'value' : 'values'}</span>}>
-      <div className="lookup-table">
-      <Table
-        rowKey="code"
-        columns={[
-          { key: 'code', label: 'Code', render: (r) => <span className="code">{breakable(r.code)}</span> },
-          { key: 'label', label: 'Label', render: (r) => <input defaultValue={r.label} onBlur={(e) => e.target.value.trim() && e.target.value !== r.label && update(r, { label: e.target.value.trim() })} aria-label={`Label for ${r.code}`} /> },
-          { key: 'active', label: 'Active', render: (r) => <input type="checkbox" checked={r.active} onChange={(e) => update(r, { active: e.target.checked })} aria-label={`${r.code} active`} /> },
-        ]}
-        rows={rows}
-        empty="No values yet."
-      />
-      </div>
-      <form className="form lookup-add" onSubmit={add}>
-        <Field label="New code" hint={list.codeHint}><input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} required /></Field>
-        <Field label="Label"><input value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} required /></Field>
-        <div className="form-actions"><button disabled={action.busy}>Add</button></div>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={`Add to ${list.title}`}
+      footer={<>
+        <button type="button" onClick={onClose}>Cancel</button>
+        <button type="submit" form={formId} className="primary" disabled={action.busy}>Add</button>
+      </>}
+    >
+      <form id={formId} className="form" onSubmit={submit}>
+        <Field label="New code" hint={list.codeHint} wide><input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} required /></Field>
+        <Field label="Label" wide><input value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} required /></Field>
+        <div className="wide"><ActionResult action={action} /></div>
       </form>
-      <ActionResult action={action} />
-    </Card>
+    </Modal>
+  )
+}
+
+function EditLookupModal({ row, onClose, list, onSaved }) {
+  const [label, setLabel] = useState('')
+  const [active, setActive] = useState(true)
+  const action = useAction()
+  useEffect(() => {
+    if (!row) return
+    setLabel(row.label)
+    setActive(row.active)
+    action.setError(null); action.setDone(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [row])
+  const submit = async (e) => {
+    e.preventDefault()
+    if (!row || !label.trim()) return
+    const ok = await action.run(() => must(supabase.from(list.table).update({ label: label.trim(), active }).eq('code', row.code)))
+    if (ok) onSaved()
+  }
+  const formId = `edit-${list.table}-form`
+  return (
+    <Modal
+      open={!!row}
+      onClose={onClose}
+      title={row ? `Edit ${row.code}` : 'Edit'}
+      footer={<>
+        <button type="button" onClick={onClose}>Cancel</button>
+        <button type="submit" form={formId} className="primary" disabled={action.busy || !label.trim()}>Save</button>
+      </>}
+    >
+      {row && (
+        <form id={formId} className="form" onSubmit={submit}>
+          <Field label="Label" wide><input value={label} onChange={(e) => setLabel(e.target.value)} required /></Field>
+          <Field label="Status" wide>
+            <select value={active ? '1' : '0'} onChange={(e) => setActive(e.target.value === '1')}>
+              <option value="1">Active</option>
+              <option value="0">Inactive (hidden from pickers)</option>
+            </select>
+          </Field>
+          <div className="wide"><ActionResult action={action} /></div>
+        </form>
+      )}
+    </Modal>
   )
 }
