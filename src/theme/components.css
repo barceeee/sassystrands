@@ -2,7 +2,7 @@
 
 .theme-scope { display: contents; }
 
-/* Modal: a native <dialog> in the top layer, painted with .glass--raised (see glass.css). */
+/* Modal: a native <dialog> in the top layer, painted with crisp matte surface. */
 .modal {
   width: min(520px, calc(100vw - 2 * var(--ss-space-4)));
   max-height: calc(100vh - 2 * var(--ss-space-8));
@@ -10,20 +10,11 @@
   border-radius: var(--ss-radius-xl);
   color: var(--ss-color-ink);
   overflow: auto;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .modal::backdrop {
-  /* ::backdrop inherits custom properties in current browsers; the fallbacks cover older ones. */
-  background: var(--ss-glass-scrim-fallback, rgba(31, 29, 27, 0.55));
-}
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .modal::backdrop {
-    background: var(--ss-glass-scrim-bg, rgba(31, 29, 27, 0.30));
-    -webkit-backdrop-filter: blur(var(--ss-glass-scrim-blur, 6px));
-    backdrop-filter: blur(var(--ss-glass-scrim-blur, 6px));
-  }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .modal::backdrop { background: var(--ss-glass-scrim-fallback, rgba(31, 29, 27, 0.55)); backdrop-filter: none; }
+  background: var(--ss-glass-scrim-bg, rgba(20, 18, 16, 0.44));
 }
 .modal-head {
   display: flex; align-items: center; justify-content: space-between; gap: var(--ss-space-4);

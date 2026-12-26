@@ -18,7 +18,7 @@ export default function Stock() {
   const stock = useLoad(() => fetchAll(() => supabase.from('v_stock_on_hand').select('*').order('category').order('style').order('length_in').order('item_id')), [])
   const [showForm, setShowForm] = useState(false)
   const [showNewItem, setShowNewItem] = useState(false)
-  const items = useLoad(() => loadItems(), [], { enabled: showForm })
+  const items = useLoad(() => loadItems(), [], { enabled: showForm || !!stock.data })
   const [f, setF] = useState({
     q: '', category: '', draw: '', style: '',
     inStock: params.get('low') || params.get('negative') ? false : true,
@@ -53,7 +53,7 @@ export default function Stock() {
       title="Stock"
       subtitle="On-hand quantities are calculated from every IN, OUT, opening and adjustment movement."
       actions={<>
-        {can('inventory.manage') && <button className="primary" onClick={() => setShowForm(true)}>Record movement</button>}
+        {can('inventory.manage') && <button className="primary" onMouseEnter={() => loadItems()} onFocus={() => loadItems()} onClick={() => setShowForm(true)}>Record movement</button>}
         {can('inventory.manage') && <button onClick={() => setShowNewItem(true)}>New product</button>}
         <button onClick={exportCsv}>Export CSV</button>
       </>}

@@ -225,9 +225,71 @@ input, select, textarea {
   border-color: var(--ss-color-line-strong);
   color: var(--ss-color-ink);
   font-size: var(--ss-text-sm);
-  transition: border-color var(--ss-motion-fast) var(--ss-motion-ease), box-shadow var(--ss-motion-fast) var(--ss-motion-ease);
+  transition: border-color 100ms ease, box-shadow 100ms ease;
 }
 input:not([type="checkbox"], [type="radio"], [type="file"]), select { height: var(--ss-size-control); }
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 34px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236C655D' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 14px 14px;
+}
+select:hover:not(:disabled) { border-color: var(--ss-color-focus); }
+/* Modern customizable dropdown menu (Chromium 135+): removes harsh OS blue highlight */
+@supports (appearance: base-select) {
+  select, ::picker(select) {
+    appearance: base-select;
+  }
+  select::picker-icon {
+    color: var(--ss-color-muted);
+    transition: transform 100ms ease;
+  }
+  select:open::picker-icon {
+    transform: rotate(180deg);
+  }
+  select {
+    background-image: none;
+    padding-right: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  ::picker(select) {
+    margin-top: 4px;
+    padding: 4px;
+    border-radius: var(--ss-radius-md);
+    border: 1px solid var(--ss-color-line);
+    background: var(--ss-color-field);
+    box-shadow: var(--ss-shadow-md);
+    max-height: 280px;
+    overflow-y: auto;
+  }
+  select option {
+    padding: 8px 10px;
+    border-radius: var(--ss-radius-sm);
+    font-size: var(--ss-text-sm);
+    color: var(--ss-color-ink);
+    cursor: pointer;
+  }
+  select option:hover,
+  select option:focus-visible {
+    background: var(--ss-color-tint);
+    color: var(--ss-color-ink);
+    outline: none;
+  }
+  select option:checked {
+    background: var(--ss-color-graphite);
+    color: var(--ss-color-on-strong);
+    font-weight: 500;
+  }
+  select option::checkmark {
+    color: var(--ss-color-on-strong);
+    font-size: 0.8em;
+  }
+}
 input[type="checkbox"], input[type="radio"] { accent-color: var(--ss-color-graphite); }
 ::placeholder { color: var(--ss-color-muted); opacity: 0.85; }
 input:focus, select:focus, textarea:focus {

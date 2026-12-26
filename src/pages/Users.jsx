@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase.js'
 import { useAuth } from '../auth.jsx'
-import { useLoad } from '../lib/data.js'
+import { useLoad, loadLookups } from '../lib/data.js'
 import { Page, Card, Alert, Table, Badge, Field, ActionResult, useAction } from '../components/ui.jsx'
 import { CardSkeleton } from '../components/Skeleton.jsx'
 import Modal from '../components/Modal.jsx'
@@ -19,13 +19,12 @@ const ROLE_HELP = {
   LEADER: 'Scans at one station and leads that team',
 }
 
+// Reuse cached production_stages from loadLookups() instead of making a separate query.
 function useStations() {
   const stages = useLoad(async () => {
-    const { data, error } = await supabase.from('production_stages').select('code,label,sort_order').order('sort_order')
-    if (error) throw error
-    return data.filter((x) => STATIONS.includes(x.code))
+    const L = await loadLookups()
+    return (L.stages ?? []).filter((x) => STATIONS.includes(x.code))
   }, [])
-  // ready: station list loaded, so role changes that need a station can pick one.
   return { list: stages.data ?? [], ready: !!stages.data, error: stages.error }
 }
 
@@ -50,9 +49,48 @@ async function adminUsers(body) {
   return data
 }
 
+// Cache users list in memory so revisiting /users renders immediately without waiting for cold starts.
+let usersCache = null
+let usersPromise = null
+async function fetchUsersList(force = false) {
+  if (usersCache && !force) return usersCache
+  if (usersPromise && !force) return usersPromise
+  usersPromise = (async () => {
+    try {
+      const list = (await adminUsers({ action: 'list' })).users
+      usersCache = list
+      return list
+    } finally {
+      usersPromise = null
+    }
+  })()
+  return usersPromise
+}
+
 export default function Users() {
   const { profile } = useAuth()
-  const users = useLoad(async () => (await adminUsers({ action: 'list' })).users, [])
+  const [list, setList] = useState(usersCache)
+  const [error, setError] = useState(null)
+  const [loading, setLoading] = useState(!usersCache)
+  const reloadUsers = async (force = true) => {
+    setError(null)
+    try {
+      const next = await fetchUsersList(force)
+      setList(next)
+    } catch (e) {
+      setError(e.message ?? String(e))
+    } finally {
+      setLoading(false)
+    }
+  }
+  useEffect(() => {
+    let active = true
+    fetchUsersList(false)
+      .then((next) => { if (active) { setList(next); setLoading(false) } })
+      .catch((e) => { if (active) { setError(e.message ?? String(e)); setLoading(false) } })
+    return () => { active = false }
+  }, [])
+  const users = { data: list, error, loading, reload: () => reloadUsers(true) }
   const action = useAction()
   const [showNew, setShowNew] = useState(false)
   const [editing, setEditing] = useState(null)

@@ -87,6 +87,7 @@ export const ActionResult = ({ action }) => (
 // Searchable product picker over v_items.
 export function ItemPicker({ items, value, onChange, filter, required, id }) {
   const [q, setQ] = useState('')
+  const loading = !items
   const options = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean)
     return (items ?? [])
@@ -97,8 +98,8 @@ export function ItemPicker({ items, value, onChange, filter, required, id }) {
   return (
     <div className="item-picker">
       <input type="search" placeholder="Filter, e.g. dd manila 16" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Filter products" />
-      <select id={id} value={value ?? ''} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)} required={required}>
-        <option value="">— choose product ({options.length}) —</option>
+      <select id={id} value={value ?? ''} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)} required={required} disabled={loading}>
+        <option value="">{loading ? 'Loading products…' : `— choose product (${options.length}) —`}</option>
         {options.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
       </select>
     </div>
