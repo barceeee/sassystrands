@@ -106,7 +106,6 @@ export default function Login() {
           <div className="landing-monogram" aria-hidden="true">SS</div>
           <div className="landing-brand-text">
             <strong>Sassy Strands</strong>
-            <span>Hair &amp; Wig Atelier</span>
           </div>
         </div>
         <div className="landing-top-tag">Operations &amp; Production Suite</div>

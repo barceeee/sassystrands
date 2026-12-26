@@ -32,5 +32,16 @@ export const ROLE_LABELS = {
   LEADER: 'Team leader',
 }
 
+// Distinct, tasteful color tones for each role badge.
+export const ROLE_TONES = {
+  OWNER: 'owner',
+  ADMIN: 'admin',
+  INVENTORY: 'inventory',
+  PRODUCTION: 'production',
+  QA: 'qa',
+  STATION: 'station',
+  LEADER: 'leader',
+}
+
 // Stations where pieces are scanned (RECEIVED is intake, not a station). Mirrors profiles_station_codes.
 export const STATIONS = ['RSB', 'WEFTING', 'VENT_MARINDUQUE', 'VENT_HQ_PCR', 'VENT_HQ_FIXING', 'CURLING', 'FOR_QA']

@@ -4,6 +4,7 @@ import { useLoad, loadLookups, invalidateLookupsCache } from '../lib/data.js'
 import { Page, Card, Alert, Table, Badge, Field, ActionResult, useAction } from '../components/ui.jsx'
 import { PAGE_SKELETONS } from '../components/pageSkeletons.jsx'
 import Modal from '../components/Modal.jsx'
+import ConfirmModal, { useConfirm } from '../components/ConfirmModal.jsx'
 import './Lookups.css'
 
 // Controlled lists used everywhere instead of free text. Codes are permanent; labels and
@@ -70,6 +71,7 @@ function LookupList({ list, rows, onSaved }) {
 function AddLookupModal({ open, onClose, list, onSaved }) {
   const [f, setF] = useState({ code: '', label: '' })
   const action = useAction()
+  const confirm = useConfirm()
   useEffect(() => {
     if (!open) return
     setF({ code: '', label: '' })
@@ -79,11 +81,18 @@ function AddLookupModal({ open, onClose, list, onSaved }) {
   const submit = async (e) => {
     e.preventDefault()
     const code = f.code.trim().toUpperCase().replace(/\s+/g, '_')
+    const okConfirm = await confirm.ask({
+      title: `Add to ${list.title}`,
+      message: `Add "${f.label.trim()}" (${code}) to ${list.title}?`,
+      confirmLabel: 'Add value',
+    })
+    if (!okConfirm) return
     const ok = await action.run(() => must(supabase.from(list.table).insert({ code, label: f.label.trim(), sort_order: 500 })), 'Added.')
     if (ok) onSaved()
   }
   const formId = `add-${list.table}-form`
   return (
+    <>
     <Modal
       open={open}
       onClose={onClose}
@@ -99,6 +108,8 @@ function AddLookupModal({ open, onClose, list, onSaved }) {
         <div className="wide"><ActionResult action={action} /></div>
       </form>
     </Modal>
+    <ConfirmModal {...confirm.props} busy={action.busy} />
+    </>
   )
 }
 
@@ -106,6 +117,7 @@ function EditLookupModal({ row, onClose, list, onSaved }) {
   const [label, setLabel] = useState('')
   const [active, setActive] = useState(true)
   const action = useAction()
+  const confirm = useConfirm()
   useEffect(() => {
     if (!row) return
     setLabel(row.label)
@@ -116,11 +128,18 @@ function EditLookupModal({ row, onClose, list, onSaved }) {
   const submit = async (e) => {
     e.preventDefault()
     if (!row || !label.trim()) return
+    const okConfirm = await confirm.ask({
+      title: `Save ${row.code}`,
+      message: `Update "${row.code}" to "${label.trim()}" (${active ? 'Active' : 'Inactive'})?`,
+      confirmLabel: 'Save changes',
+    })
+    if (!okConfirm) return
     const ok = await action.run(() => must(supabase.from(list.table).update({ label: label.trim(), active }).eq('code', row.code)))
     if (ok) onSaved()
   }
   const formId = `edit-${list.table}-form`
   return (
+    <>
     <Modal
       open={!!row}
       onClose={onClose}
@@ -143,5 +162,7 @@ function EditLookupModal({ row, onClose, list, onSaved }) {
         </form>
       )}
     </Modal>
+    <ConfirmModal {...confirm.props} busy={action.busy} />
+    </>
   )
 }

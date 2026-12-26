@@ -5,7 +5,8 @@ import { useLoad } from '../lib/data.js'
 import { Page, Card, Alert, Table, Badge, Field, ActionResult, useAction } from '../components/ui.jsx'
 import { CardSkeleton } from '../components/Skeleton.jsx'
 import Modal from '../components/Modal.jsx'
-import { ROLE_LABELS, STATIONS, isStationRole } from '../lib/perms.js'
+import ConfirmModal, { useConfirm } from '../components/ConfirmModal.jsx'
+import { ROLE_LABELS, ROLE_TONES, STATIONS, isStationRole } from '../lib/perms.js'
 import { dateTime } from '../lib/format.js'
 
 const ROLE_HELP = {
@@ -94,7 +95,7 @@ export default function Users() {
           <Table
             columns={[
               { key: 'full_name', label: 'Name', render: (u) => <>{u.full_name}<div className="muted small">{u.username}{u.email ? ` · ${u.email}` : ''}</div></> },
-              { key: 'role', label: 'Role', render: (u) => ROLE_LABELS[u.role] ?? u.role },
+              { key: 'role', label: 'Role', render: (u) => <span className={`role role-${ROLE_TONES[u.role] ?? 'station'}`}>{ROLE_LABELS[u.role] ?? u.role}</span> },
               { key: 'station', label: 'Station', render: (u) => isStationRole(u.role) ? stationLabel(u.station) : <span className="muted">—</span> },
               { key: 'active', label: 'Status', render: (u) => <Badge value={u.active ? 'ACTIVE' : 'CANCELED'} label={u.active ? 'Active' : 'Deactivated'} /> },
               { key: 'last_sign_in_at', label: 'Last sign-in', render: (u) => dateTime(u.last_sign_in_at) },
@@ -116,6 +117,7 @@ export default function Users() {
 function NewUserModal({ open, onClose, onSaved, stations, stationsReady }) {
   const [f, setF] = useState({ username: '', full_name: '', role: 'PRODUCTION', station: '', password: '', email: '' })
   const action = useAction()
+  const confirm = useConfirm()
   useEffect(() => {
     if (!open) return
     action.setError(null); action.setDone(null)
@@ -123,6 +125,12 @@ function NewUserModal({ open, onClose, onSaved, stations, stationsReady }) {
   }, [open])
   const submit = async (e) => {
     e.preventDefault()
+    const okConfirm = await confirm.ask({
+      title: 'Create user',
+      message: `Add "${f.full_name}" (${f.username}) as ${ROLE_LABELS[f.role] ?? f.role}?`,
+      confirmLabel: 'Create user',
+    })
+    if (!okConfirm) return
     const createdName = f.username
     const ok = await action.run(() => adminUsers({ action: 'create', ...f }))
     if (ok) {
@@ -131,39 +139,43 @@ function NewUserModal({ open, onClose, onSaved, stations, stationsReady }) {
     }
   }
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Add a user"
-      footer={<>
-        <button type="button" onClick={onClose}>Cancel</button>
-        <button type="submit" form="new-user-form" className="primary" disabled={action.busy}>Create user</button>
-      </>}
-    >
-      <form id="new-user-form" className="form" onSubmit={submit} autoComplete="off">
-        <Field label="Full name"><input value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} required /></Field>
-        <Field label="Username" hint="Lowercase letters, numbers, . _ -"><input value={f.username} onChange={(e) => setF({ ...f, username: e.target.value.toLowerCase() })} pattern="[a-z0-9._\-]{3,32}" required /></Field>
-        <Field label="Role" hint={ROLE_HELP[f.role]} wide>
-          <select value={f.role} disabled={!stationsReady} onChange={(e) => setF({ ...f, role: e.target.value })}>
-            {Object.keys(ROLE_LABELS).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
-          </select>
-        </Field>
-        {isStationRole(f.role) && (
-          <Field label="Station" hint="The station this person scans at" wide>
-            <StationSelect stations={stations} value={f.station} onChange={(code) => setF({ ...f, station: code })} label="Station" />
+    <>
+      <Modal
+        open={open}
+        onClose={onClose}
+        title="Add a user"
+        footer={<>
+          <button type="button" onClick={onClose}>Cancel</button>
+          <button type="submit" form="new-user-form" className="primary" disabled={action.busy}>Create user</button>
+        </>}
+      >
+        <form id="new-user-form" className="form" onSubmit={submit} autoComplete="off">
+          <Field label="Full name"><input value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} required /></Field>
+          <Field label="Username" hint="Lowercase letters, numbers, . _ -"><input value={f.username} onChange={(e) => setF({ ...f, username: e.target.value.toLowerCase() })} pattern="[a-z0-9._\-]{3,32}" required /></Field>
+          <Field label="Role" hint={ROLE_HELP[f.role]} wide>
+            <select value={f.role} disabled={!stationsReady} onChange={(e) => setF({ ...f, role: e.target.value })}>
+              {Object.keys(ROLE_LABELS).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+            </select>
           </Field>
-        )}
-        <Field label="Temporary password" hint="At least 8 characters"><input type="password" autoComplete="new-password" minLength={8} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required /></Field>
-        <Field label="Email (optional)" hint="Only if they should sign in with an email instead"><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
-        <div className="wide"><ActionResult action={action} /></div>
-      </form>
-    </Modal>
+          {isStationRole(f.role) && (
+            <Field label="Station" hint="The station this person scans at" wide>
+              <StationSelect stations={stations} value={f.station} onChange={(code) => setF({ ...f, station: code })} label="Station" />
+            </Field>
+          )}
+          <Field label="Temporary password" hint="At least 8 characters"><input type="password" autoComplete="new-password" minLength={8} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required /></Field>
+          <Field label="Email (optional)" hint="Only if they should sign in with an email instead"><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
+          <div className="wide"><ActionResult action={action} /></div>
+        </form>
+      </Modal>
+      <ConfirmModal {...confirm.props} busy={action.busy} />
+    </>
   )
 }
 
 function EditUserModal({ user, isSelf, stations, stationsReady, onClose, onSaved }) {
   const [f, setF] = useState({ role: 'PRODUCTION', station: '', active: true })
   const action = useAction()
+  const confirm = useConfirm()
   useEffect(() => {
     if (!user) return
     setF({ role: user.role, station: user.station ?? stations[0]?.code ?? '', active: user.active })
@@ -173,6 +185,12 @@ function EditUserModal({ user, isSelf, stations, stationsReady, onClose, onSaved
   const submit = async (e) => {
     e.preventDefault()
     if (!user) return
+    const okConfirm = await confirm.ask({
+      title: 'Save user changes',
+      message: `Save updated role/status for "${user.full_name}"?`,
+      confirmLabel: 'Save changes',
+    })
+    if (!okConfirm) return
     const patch = {
       role: f.role,
       ...(isStationRole(f.role) ? { station: f.station } : {}),
@@ -182,39 +200,42 @@ function EditUserModal({ user, isSelf, stations, stationsReady, onClose, onSaved
     if (ok) onSaved(`${user.full_name} updated.`)
   }
   return (
-    <Modal
-      open={!!user}
-      onClose={onClose}
-      title={user ? `Edit ${user.full_name}` : 'Edit user'}
-      footer={<>
-        <button type="button" onClick={onClose}>Cancel</button>
-        <button type="submit" form="edit-user-form" className="primary" disabled={action.busy || !stationsReady}>Save</button>
-      </>}
-    >
-      {user && (
-        <form id="edit-user-form" className="form" onSubmit={submit}>
-          <Field label="Role" hint={ROLE_HELP[f.role]} wide>
-            <select value={f.role} disabled={isSelf || !stationsReady} onChange={(e) => setF({ ...f, role: e.target.value, station: f.station || stations[0]?.code || '' })}>
-              {Object.keys(ROLE_LABELS).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
-            </select>
-          </Field>
-          {isStationRole(f.role) && (
-            <Field label="Station" wide>
-              <StationSelect stations={stations} value={f.station} onChange={(code) => setF({ ...f, station: code })} label="Station" />
-            </Field>
-          )}
-          {!isSelf && (
-            <Field label="Status" wide>
-              <select value={f.active ? '1' : '0'} onChange={(e) => setF({ ...f, active: e.target.value === '1' })}>
-                <option value="1">Active</option>
-                <option value="0">Deactivated</option>
+    <>
+      <Modal
+        open={!!user}
+        onClose={onClose}
+        title={user ? `Edit ${user.full_name}` : 'Edit user'}
+        footer={<>
+          <button type="button" onClick={onClose}>Cancel</button>
+          <button type="submit" form="edit-user-form" className="primary" disabled={action.busy || !stationsReady}>Save</button>
+        </>}
+      >
+        {user && (
+          <form id="edit-user-form" className="form" onSubmit={submit}>
+            <Field label="Role" hint={ROLE_HELP[f.role]} wide>
+              <select value={f.role} disabled={isSelf || !stationsReady} onChange={(e) => setF({ ...f, role: e.target.value, station: f.station || stations[0]?.code || '' })}>
+                {Object.keys(ROLE_LABELS).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
               </select>
             </Field>
-          )}
-          <div className="wide"><ActionResult action={action} /></div>
-        </form>
-      )}
-    </Modal>
+            {isStationRole(f.role) && (
+              <Field label="Station" wide>
+                <StationSelect stations={stations} value={f.station} onChange={(code) => setF({ ...f, station: code })} label="Station" />
+              </Field>
+            )}
+            {!isSelf && (
+              <Field label="Status" wide>
+                <select value={f.active ? '1' : '0'} onChange={(e) => setF({ ...f, active: e.target.value === '1' })}>
+                  <option value="1">Active</option>
+                  <option value="0">Deactivated</option>
+                </select>
+              </Field>
+            )}
+            <div className="wide"><ActionResult action={action} /></div>
+          </form>
+        )}
+      </Modal>
+      <ConfirmModal {...confirm.props} busy={action.busy} />
+    </>
   )
 }
 

@@ -138,10 +138,43 @@ button.link { color: var(--ss-color-ink-soft); }
   .tabs { flex-wrap: wrap; width: 100%; }
 }
 .role {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px; border-radius: 99px;
   background: var(--ss-color-tint);
   color: var(--ss-color-ink-soft);
   border: 1px solid var(--ss-color-line);
-  font-size: 0.72rem; letter-spacing: 0.04em;
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.role::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0;
+}
+/* Role color coordination — restrained editorial tones with WCAG AA contrast */
+.role-owner { background: #24201C; color: #FAF8F5; border-color: #24201C; }
+.role-admin { background: #EDE8F3; color: #523E6E; border-color: #D7CCE6; }
+.role-inventory { background: #E7EEF5; color: #284C72; border-color: #C7D7E8; }
+.role-production { background: #F7EFE0; color: #7C4F0C; border-color: #E7D5B4; }
+.role-qa { background: #E8F0E9; color: #2E5538; border-color: #C5D9C8; }
+.role-leader { background: #F5E4E0; color: #7D2E22; border-color: #E6C6BF; }
+.role-station { background: #EFECE5; color: #4A443D; border-color: #DDD7CD; }
+
+/* Proper sign-out button in topbar */
+.signout-btn {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ss-color-ink-soft);
+  background: var(--ss-glass-control-fallback);
+  border: 1px solid var(--ss-color-line-strong);
+  border-radius: var(--ss-radius-md);
+  box-shadow: none;
+}
+.signout-btn:hover:not(:disabled) {
+  color: var(--ss-color-danger);
+  background: var(--ss-color-danger-soft);
+  border-color: color-mix(in srgb, var(--ss-color-danger) 35%, transparent);
+  box-shadow: none;
 }
 @media (max-width: 860px) {
   .sidebar {

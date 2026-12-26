@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { rpc } from '../supabase.js'
 import { Field, ItemPicker, ActionResult, useAction } from './ui.jsx'
+import ConfirmModal, { useConfirm } from './ConfirmModal.jsx'
 import { today } from '../lib/format.js'
 
 const TYPES = [
@@ -15,9 +16,16 @@ export default function MovementForm({ items, locations, itemId, onSaved }) {
   const [form, setForm] = useState({ item: itemId ?? null, type: 'IN', qty: '', date: today(), location: 'HQ', reference: '', note: '' })
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e?.target ? e.target.value : e }))
   const action = useAction()
+  const confirm = useConfirm()
 
   const submit = async (e) => {
     e.preventDefault()
+    const okConfirm = await confirm.ask({
+      title: 'Confirm stock movement',
+      message: `Record ${form.type} of ${form.qty} unit(s) at ${form.location} dated ${form.date}?`,
+      confirmLabel: 'Save movement',
+    })
+    if (!okConfirm) return
     const ok = await action.run(() => rpc('record_movement', {
       p_item_id: form.item, p_type: form.type, p_qty: Number(form.qty), p_date: form.date,
       p_location: form.location, p_reference: form.reference || null, p_note: form.note || null,
@@ -29,6 +37,7 @@ export default function MovementForm({ items, locations, itemId, onSaved }) {
   }
 
   return (
+    <>
     <form className="form" onSubmit={submit}>
       {!itemId && (
         <Field label="Product" wide>
@@ -56,5 +65,7 @@ export default function MovementForm({ items, locations, itemId, onSaved }) {
       </div>
       <div className="wide"><ActionResult action={action} /></div>
     </form>
+    <ConfirmModal {...confirm.props} busy={action.busy} />
+    </>
   )
 }

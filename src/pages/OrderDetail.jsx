@@ -6,6 +6,7 @@ import { useLoad, useLookups, loadItems, fetchAll } from '../lib/data.js'
 import { Page, Card, Alert, Table, Badge, Field, ItemPicker, ActionResult, useAction } from '../components/ui.jsx'
 import { PAGE_SKELETONS } from '../components/pageSkeletons.jsx'
 import Modal from '../components/Modal.jsx'
+import ConfirmModal, { useConfirm } from '../components/ConfirmModal.jsx'
 import { date, money, today } from '../lib/format.js'
 import { normaliseSerial } from '../lib/scan.js'
 
@@ -39,6 +40,7 @@ export default function OrderDetail() {
     (await fetchAll(() => supabase.rpc('piece_board').is('order_line_id', null))).filter((p) => p.stage !== 'REJECTED')
   ), [], { enabled: receiving && !!selected })
   const action = useAction()
+  const confirm = useConfirm()
   const reload = () => { order.reload(); lines.reload(); pieces.reload(); unlinkedPieces.reload() }
 
   if (order.loading) return PAGE_SKELETONS.orderDetail
@@ -47,15 +49,33 @@ export default function OrderDetail() {
   const myPieces = pieces.data ?? []
   const unlinked = unlinkedPieces.data ?? []
 
-  const setStatus = (status) => action.run(async () => {
-    await must(supabase.from('orders').update({ status }).eq('id', id))
-    reload()
-  }, `Order marked ${status.toLowerCase()}.`)
+  const setStatus = async (status) => {
+    const okConfirm = await confirm.ask({
+      title: `${status === 'CANCELED' ? 'Cancel' : status === 'CLOSED' ? 'Close' : 'Reopen'} order`,
+      message: `${status === 'CANCELED' ? 'Cancel' : status === 'CLOSED' ? 'Close' : 'Reopen'} order ${o.order_no}?`,
+      confirmLabel: status === 'CANCELED' ? 'Cancel order' : status === 'CLOSED' ? 'Close order' : 'Reopen order',
+      danger: status === 'CANCELED',
+    })
+    if (!okConfirm) return
+    action.run(async () => {
+      await must(supabase.from('orders').update({ status }).eq('id', id))
+      reload()
+    }, `Order marked ${status.toLowerCase()}.`)
+  }
 
-  const toggleLine = (l) => action.run(async () => {
-    await must(supabase.from('order_lines').update({ canceled: !l.canceled }).eq('id', l.id))
-    reload()
-  }, l.canceled ? 'Line restored.' : 'Line canceled.')
+  const toggleLine = async (l) => {
+    const okConfirm = await confirm.ask({
+      title: l.canceled ? 'Restore order line' : 'Cancel order line',
+      message: `${l.canceled ? 'Restore' : 'Cancel'} "${l.item_name}" on ${o.order_no}?`,
+      confirmLabel: l.canceled ? 'Restore line' : 'Cancel line',
+      danger: !l.canceled,
+    })
+    if (!okConfirm) return
+    action.run(async () => {
+      await must(supabase.from('order_lines').update({ canceled: !l.canceled }).eq('id', l.id))
+      reload()
+    }, l.canceled ? 'Line restored.' : 'Line canceled.')
+  }
 
   return (
     <Page
@@ -64,11 +84,12 @@ export default function OrderDetail() {
       actions={<>
         <Link to="/orders">← Orders</Link>
         {manage && o.status === 'OPEN' && <button className="primary" onClick={() => setShowAddLine(true)}>Add line</button>}
-        {manage && o.status === 'OPEN' && <button onClick={() => window.confirm('Cancel the whole order?') && setStatus('CANCELED')}>Cancel order</button>}
+        {manage && o.status === 'OPEN' && <button className="danger" onClick={() => setStatus('CANCELED')}>Cancel order</button>}
         {manage && o.status === 'OPEN' && <button onClick={() => setStatus('CLOSED')}>Close order</button>}
         {manage && o.status !== 'OPEN' && <button onClick={() => setStatus('OPEN')}>Reopen</button>}
       </>}
     >
+      <ConfirmModal {...confirm.props} busy={action.busy} />
       <ActionResult action={action} />
       {o.notes && <p className="muted">{o.notes}</p>}
       {o.has_over_allocation && <Alert kind="warning">Some lines have more units in production/shipped than were ordered (usually from the imported sheet). Check the highlighted lines.</Alert>}
@@ -146,16 +167,34 @@ export default function OrderDetail() {
 
 function LinePieces({ line, pieces, canShip, receiving, onChanged }) {
   const action = useAction()
+  const confirm = useConfirm()
   const ready = pieces.filter((p) => p.stage === 'READY' && p.status === 'ACTIVE')
   const linked = pieces.filter((p) => p.status !== 'CANCELED').length
-  const ship = () => window.confirm(`Ship ${ready.length} piece(s) for ${line.item_name}? This cannot be undone.`) && action.run(async () => {
-    await rpc('ship_pieces', { p_serials: ready.map((p) => p.serial) })
-    onChanged()
-  }, `Shipped ${ready.length} piece${ready.length === 1 ? '' : 's'}.`)
-  const unlink = (p) => action.run(async () => {
-    await rpc('unlink_piece', { p_serial: p.serial })
-    onChanged()
-  }, `${p.serial} unlinked.`)
+  const ship = async () => {
+    const okConfirm = await confirm.ask({
+      title: 'Ship ready pieces',
+      message: `Ship ${ready.length} piece(s) for ${line.item_name}? This cannot be undone.`,
+      confirmLabel: `Ship ${ready.length} piece${ready.length === 1 ? '' : 's'}`,
+    })
+    if (!okConfirm) return
+    action.run(async () => {
+      await rpc('ship_pieces', { p_serials: ready.map((p) => p.serial) })
+      onChanged()
+    }, `Shipped ${ready.length} piece${ready.length === 1 ? '' : 's'}.`)
+  }
+  const unlink = async (p) => {
+    const okConfirm = await confirm.ask({
+      title: 'Unlink piece',
+      message: `Unlink ${p.serial} from ${line.item_name}?`,
+      confirmLabel: 'Unlink',
+      danger: true,
+    })
+    if (!okConfirm) return
+    action.run(async () => {
+      await rpc('unlink_piece', { p_serial: p.serial })
+      onChanged()
+    }, `${p.serial} unlinked.`)
+  }
   return (
     <div>
       <h4>{line.item_name}{line.group_label ? ` · ${line.group_label}` : ''} <span className="muted small">({linked} of {line.qty_ordered} linked)</span>{line.canceled && <> <Badge value="CANCELED" label="Line canceled" /></>}</h4>
@@ -165,7 +204,7 @@ function LinePieces({ line, pieces, canShip, receiving, onChanged }) {
           { key: 'stage_label', label: 'Stage', render: (p) => <Badge value={p.stage} label={p.stage_label} /> },
           { key: 'status', label: 'Status', render: (p) => p.status !== 'ACTIVE' && <Badge value={p.status} /> },
           { key: 'act', label: '', render: (p) => receiving && !['SHIPPED', 'IN_STOCK'].includes(p.stage) && (
-            <button className="small" disabled={action.busy} onClick={() => window.confirm(`Unlink ${p.serial} from this order?`) && unlink(p)}>Unlink</button>
+            <button className="small" disabled={action.busy} onClick={() => unlink(p)}>Unlink</button>
           ) },
         ]}
         rows={pieces}
@@ -173,6 +212,7 @@ function LinePieces({ line, pieces, canShip, receiving, onChanged }) {
       />
       {receiving && canShip && <div className="actions"><button className="primary small" disabled={action.busy || ready.length === 0} onClick={ship}>Ship ready pieces ({ready.length})</button></div>}
       <ActionResult action={action} />
+      <ConfirmModal {...confirm.props} busy={action.busy} />
     </div>
   )
 }

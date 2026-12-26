@@ -3,6 +3,7 @@ import { supabase, must } from '../supabase.js'
 import { useLookups, invalidateItemsCache } from '../lib/data.js'
 import { Field, ActionResult, useAction } from './ui.jsx'
 import Modal from './Modal.jsx'
+import ConfirmModal, { useConfirm } from './ConfirmModal.jsx'
 
 const INITIAL = {
   category: 'BUNDLE',
@@ -20,6 +21,7 @@ const INITIAL = {
 export default function NewItemModal({ open, onClose, onCreated }) {
   const lookups = useLookups()
   const action = useAction()
+  const confirm = useConfirm()
   const [f, setF] = useState(INITIAL)
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
   const L = lookups.data
@@ -33,6 +35,12 @@ export default function NewItemModal({ open, onClose, onCreated }) {
 
   const submit = async (e) => {
     e.preventDefault()
+    const okConfirm = await confirm.ask({
+      title: 'Create product',
+      message: `Add this new ${f.category === 'BUNDLE' ? 'bundle' : 'closure'} (${f.length_in}" ${f.style || ''}) to the catalog?`,
+      confirmLabel: 'Create product',
+    })
+    if (!okConfirm) return
     const bundle = f.category === 'BUNDLE'
     const row = {
       category: f.category,
@@ -54,6 +62,7 @@ export default function NewItemModal({ open, onClose, onCreated }) {
   }
 
   return (
+    <>
     <Modal
       open={open}
       onClose={onClose}
@@ -118,5 +127,7 @@ export default function NewItemModal({ open, onClose, onCreated }) {
         </form>
       )}
     </Modal>
+    <ConfirmModal {...confirm.props} busy={action.busy} />
+    </>
   )
 }

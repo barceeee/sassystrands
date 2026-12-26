@@ -4,6 +4,7 @@ import { useLoad, loadItems } from '../lib/data.js'
 import { Field, ItemPicker, ActionResult, useAction } from './ui.jsx'
 import { today } from '../lib/format.js'
 import Modal from './Modal.jsx'
+import ConfirmModal, { useConfirm } from './ConfirmModal.jsx'
 
 // Modal for creating a new client order without leaving the Orders page.
 export default function NewOrderModal({ open, onClose, onCreated }) {
@@ -12,6 +13,7 @@ export default function NewOrderModal({ open, onClose, onCreated }) {
   const [f, setF] = useState({ client_id: '', new_client: '', order_date: today(), order_no: '', notes: '' })
   const [lines, setLines] = useState([{ item: null, qty: '', group_label: '' }])
   const action = useAction()
+  const confirm = useConfirm()
 
   useEffect(() => {
     if (!open) return
@@ -23,6 +25,13 @@ export default function NewOrderModal({ open, onClose, onCreated }) {
 
   const submit = async (e) => {
     e.preventDefault()
+    const lineCount = lines.filter((l) => l.item && Number(l.qty) > 0).length
+    const okConfirm = await confirm.ask({
+      title: 'Create client order',
+      message: `Create this order with ${lineCount} line${lineCount === 1 ? '' : 's'}?`,
+      confirmLabel: 'Create order',
+    })
+    if (!okConfirm) return
     const order = await action.run(async () => {
       let clientId = f.client_id ? Number(f.client_id) : null
       if (!clientId) {
@@ -45,6 +54,7 @@ export default function NewOrderModal({ open, onClose, onCreated }) {
   const canSubmit = !action.busy && lines.some((l) => l.item && Number(l.qty) > 0)
 
   return (
+    <>
     <Modal
       open={open}
       onClose={onClose}
@@ -100,5 +110,7 @@ export default function NewOrderModal({ open, onClose, onCreated }) {
         <div className="wide"><ActionResult action={action} /></div>
       </form>
     </Modal>
+    <ConfirmModal {...confirm.props} busy={action.busy} />
+    </>
   )
 }

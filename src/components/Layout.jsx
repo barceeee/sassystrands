@@ -2,7 +2,8 @@ import { Suspense, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth.jsx'
 import { Loading } from './ui.jsx'
-import { ROLE_LABELS } from '../lib/perms.js'
+import ConfirmModal from './ConfirmModal.jsx'
+import { ROLE_LABELS, ROLE_TONES } from '../lib/perms.js'
 import { allowedPath } from '../lib/home.js'
 import '../pages/station/Station.css'
 
@@ -50,10 +51,39 @@ const GROUP_ORDER = ['Overview', 'Inventory', 'Workshop', 'Admin']
 export default function Layout() {
   const { profile, role, can, signOut } = useAuth()
   const [open, setOpen] = useState(false)
+  const [confirmSignOut, setConfirmSignOut] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
+
   const links = NAV.filter((n) => can(n.perm) && allowedPath(role, n.to))
   const groups = GROUP_ORDER
     .map((g) => ({ name: g, items: links.filter((l) => l.group === g) }))
     .filter((g) => g.items.length > 0)
+
+  const roleClass = `role role-${ROLE_TONES[role] ?? 'station'}`
+
+  const handleSignOut = async () => {
+    setSigningOut(true)
+    try {
+      await signOut()
+    } finally {
+      setSigningOut(false)
+      setConfirmSignOut(false)
+    }
+  }
+
+  const signOutModal = (
+    <ConfirmModal
+      open={confirmSignOut}
+      title="Sign out"
+      message={`Are you sure you want to sign out${profile?.full_name ? ` of ${profile.full_name}` : ''}?`}
+      confirmLabel="Sign out"
+      cancelLabel="Stay signed in"
+      danger
+      busy={signingOut}
+      onConfirm={handleSignOut}
+      onClose={() => setConfirmSignOut(false)}
+    />
+  )
 
   if (role === 'STATION') {
     // Station users only ever see the scanner: no sidebar, just who and where.
@@ -62,14 +92,16 @@ export default function Layout() {
         <header className="station-bar">
           <div className="brand">
             <span className="brand-monogram" aria-hidden="true">SS</span>
-            <span className="brand-text"><strong>Sassy Strands</strong><small>Hair Atelier</small></span>
+            <span className="brand-text"><strong>Sassy Strands</strong></span>
           </div>
           <div className="who">
             <span>{profile?.full_name}</span>
-            <button className="link" onClick={signOut}>Sign out</button>
+            <span className={roleClass}>{ROLE_LABELS[role]}</span>
+            <button type="button" className="signout-btn" onClick={() => setConfirmSignOut(true)}>Sign out</button>
           </div>
         </header>
         <main className="station-main"><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
+        {signOutModal}
       </div>
     )
   }
@@ -80,12 +112,12 @@ export default function Layout() {
         <button className="menu-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Menu">☰</button>
         <div className="brand">
           <span className="brand-monogram" aria-hidden="true">SS</span>
-          <span className="brand-text"><strong>Sassy Strands</strong><small>Hair Atelier</small></span>
+          <span className="brand-text"><strong>Sassy Strands</strong></span>
         </div>
         <div className="who">
           <NavLink to="/account">{profile?.full_name}</NavLink>
-          <span className="role">{ROLE_LABELS[role]}</span>
-          <button className="link" onClick={signOut}>Sign out</button>
+          <span className={roleClass}>{ROLE_LABELS[role]}</span>
+          <button type="button" className="signout-btn" onClick={() => setConfirmSignOut(true)}>Sign out</button>
         </div>
       </header>
       <nav className={`sidebar ${open ? 'open' : ''}`} onClick={() => setOpen(false)}>
@@ -104,6 +136,7 @@ export default function Layout() {
       <main className="content">
         <Suspense fallback={<Loading />}><Outlet /></Suspense>
       </main>
+      {signOutModal}
     </div>
   )
 }

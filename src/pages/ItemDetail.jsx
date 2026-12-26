@@ -8,6 +8,7 @@ import { CardSkeleton } from '../components/Skeleton.jsx'
 import { PAGE_SKELETONS } from '../components/pageSkeletons.jsx'
 import MovementForm from '../components/MovementForm.jsx'
 import Modal from '../components/Modal.jsx'
+import ConfirmModal, { useConfirm } from '../components/ConfirmModal.jsx'
 import { money, qty, date, dateTime } from '../lib/format.js'
 
 export default function ItemDetail() {
@@ -96,6 +97,7 @@ export default function ItemDetail() {
 function EditItemModal({ open, onClose, item, onSaved }) {
   const [f, setF] = useState({})
   const action = useAction()
+  const confirm = useConfirm()
   useEffect(() => {
     if (!open) return
     setF({ unit_price: item.unit_price ?? '', reorder_level: item.reorder_level, active: item.active })
@@ -104,6 +106,12 @@ function EditItemModal({ open, onClose, item, onSaved }) {
   }, [open, item])
   const save = async (e) => {
     e.preventDefault()
+    const okConfirm = await confirm.ask({
+      title: 'Save product settings',
+      message: `Save updated price/settings for "${item.name}"?`,
+      confirmLabel: 'Save changes',
+    })
+    if (!okConfirm) return
     const ok = await action.run(async () => {
       await must(supabase.from('items').update({
         unit_price: f.unit_price === '' ? null : Number(f.unit_price),
@@ -115,6 +123,7 @@ function EditItemModal({ open, onClose, item, onSaved }) {
     if (ok) onSaved()
   }
   return (
+    <>
     <Modal
       open={open}
       onClose={onClose}
@@ -135,5 +144,7 @@ function EditItemModal({ open, onClose, item, onSaved }) {
         <div className="wide"><ActionResult action={action} /></div>
       </form>
     </Modal>
+    <ConfirmModal {...confirm.props} busy={action.busy} />
+    </>
   )
 }
