@@ -179,7 +179,7 @@ function ReceiveToStockModal({ open, onClose, pieces, locations, onDone }) {
       onClose={onClose}
       title={`Receive to stock (${pieces.length} ready)`}
       footer={<>
-        <button type="button" onClick={onClose}>Cancel</button>
+        <button type="button" onClick={onClose}>{pieces.length > 0 ? 'Cancel' : 'Close'}</button>
         {pieces.length > 0 && (
           <button type="submit" form="receive-stock-form" className="primary" disabled={action.busy || !item || chosen.length === 0}>
             Receive {chosen.length} to stock
