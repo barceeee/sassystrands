@@ -27,7 +27,7 @@
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   font-family: var(--ss-font-body);
   font-size: var(--ss-text-md);
   line-height: var(--ss-leading-normal);
