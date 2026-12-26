@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, must } from '../supabase.js'
-import { useLookups } from '../lib/data.js'
+import { useLookups, invalidateItemsCache } from '../lib/data.js'
 import { Page, Card, Field, ActionResult, useAction } from '../components/ui.jsx'
 import { PAGE_SKELETONS } from '../components/pageSkeletons.jsx'
 
@@ -30,6 +30,7 @@ export default function ItemForm() {
     }
     const created = await action.run(async () => {
       const data = await must(supabase.from('items').insert(row).select('id').single())
+      invalidateItemsCache()
       return data
     })
     if (created?.id) navigate(`/inventory/items/${created.id}`)

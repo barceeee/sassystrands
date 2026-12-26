@@ -103,7 +103,7 @@ export default function Production() {
 }
 
 function ReceiveToStockModal({ open, onClose, pieces, locations, onDone }) {
-  const items = useLoad(loadItems, [])
+  const items = useLoad(() => loadItems(), [], { enabled: open })
   const [sel, setSel] = useState([])
   const [item, setItem] = useState(null)
   const [location, setLocation] = useState('HQ')

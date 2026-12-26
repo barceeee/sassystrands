@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase, must } from '../supabase.js'
-import { useLoad, loadLookups } from '../lib/data.js'
+import { useLoad, loadLookups, invalidateLookupsCache } from '../lib/data.js'
 import { Page, Card, Alert, Table, Badge, Field, ActionResult, useAction } from '../components/ui.jsx'
 import { PAGE_SKELETONS } from '../components/pageSkeletons.jsx'
 import Modal from '../components/Modal.jsx'
@@ -20,6 +20,7 @@ const breakable = (code) => code.split('_').flatMap((part, i) => (i ? [<wbr key=
 
 export default function Lookups() {
   const data = useLoad(() => loadLookups(true), [])
+  const reloadAll = () => { invalidateLookupsCache(); data.reload() }
   if (data.loading) return PAGE_SKELETONS.lookups
   return (
     <Page title="Lists & locations" subtitle="The fixed choices staff pick from. Spelling variants in imported sheets are mapped onto these.">
@@ -28,7 +29,7 @@ export default function Lookups() {
         {/* Shortest lists first, so the small tables sit on top and the long ones below. */}
         {[...LISTS]
           .sort((a, b) => (data.data?.[a.key]?.length ?? 0) - (data.data?.[b.key]?.length ?? 0))
-          .map((l) => <LookupList key={l.table} list={l} rows={data.data?.[l.key] ?? []} onSaved={data.reload} />)}
+          .map((l) => <LookupList key={l.table} list={l} rows={data.data?.[l.key] ?? []} onSaved={reloadAll} />)}
       </div>
     </Page>
   )

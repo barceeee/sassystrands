@@ -11,9 +11,9 @@
     .glass--selected       the chosen item in a set (active tab, current page)
     .glass--interactive    adds the hover lift to any variant
 
-  The app's existing primitives inherit the same recipe without markup changes; they are
-  listed beside the matching variant below. A variant only sets private --_glass-* inputs;
-  the recipe that paints them is written once.
+  Performance note: backdrop-filter blur is applied ONLY to true floating/chrome layers
+  (.topbar, .modal, .glass--raised, and mobile .sidebar). Applying backdrop-filter to every
+  card, table cell, and row button creates hundreds of GPU blur passes per scroll frame.
 */
 
 /* ---- Variants: which tokens feed the recipe ---------------------------------------------- */
@@ -106,6 +106,7 @@
 }
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  /* Translucent glass fill everywhere (zero GPU readback cost on non-blurred surfaces). */
   :where(
     .glass, .glass--surface, .glass--subtle, .glass--control, .glass--strong, .glass--selected, .glass--raised,
     .card, .stat, .stage-col, .table-wrap, .job, .topbar, .sidebar, .tabs, .modal,
@@ -113,6 +114,10 @@
     .tabs button.active, .tabs button[aria-selected="true"], .sidebar a.active
   ) {
     background: var(--_glass-bg);
+  }
+
+  /* Expensive backdrop blur ONLY on true floating chrome and dialogs. */
+  :where(.topbar, .modal, .glass--raised) {
     -webkit-backdrop-filter: blur(var(--_glass-blur)) saturate(var(--ss-glass-saturate));
     backdrop-filter: blur(var(--_glass-blur)) saturate(var(--ss-glass-saturate));
   }

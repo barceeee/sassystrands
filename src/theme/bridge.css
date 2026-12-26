@@ -39,7 +39,6 @@
   background-image:
     radial-gradient(1200px 800px at 0% 0%, var(--ss-color-off-white) 0%, transparent 60%),
     radial-gradient(1000px 720px at 100% 100%, var(--ss-color-stone) 0%, transparent 65%);
-  background-attachment: fixed;
 }
 body { background: transparent; }
 

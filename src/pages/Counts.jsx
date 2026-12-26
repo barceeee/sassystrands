@@ -20,10 +20,10 @@ const SOURCES = {
 export default function Counts() {
   const { can } = useAuth()
   const lookups = useLookups()
-  const items = useLoad(loadItems, [])
   const counts = useLoad(() => fetchAll(() => supabase.from('v_count_variance').select('*').order('count_date', { ascending: false }).order('id')), [])
   const [f, setF] = useState({ source: '', label: '', onlyVariance: true, q: '' })
   const [showNew, setShowNew] = useState(false)
+  const items = useLoad(() => loadItems(), [], { enabled: showNew })
   const [confirmRow, setConfirmRow] = useState(null)
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
   const apply = useAction()

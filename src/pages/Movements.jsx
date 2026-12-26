@@ -15,8 +15,8 @@ export default function Movements() {
   const { can } = useAuth()
   const staff = useStaff()
   const lookups = useLookups()
-  const items = useLoad(loadItems, [])
   const [showMove, setShowMove] = useState(false)
+  const items = useLoad(() => loadItems(), [], { enabled: showMove })
   const [f, setF] = useState({ from: monthStart(), to: '', type: '', q: '' })
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
   const moves = useLoad(() => fetchAll(() => {

@@ -32,12 +32,12 @@ export default function OrderDetail() {
   const lines = useLoad(() => must(supabase.from('v_order_lines').select('*').eq('order_id', id).order('id')), [id])
   const ors = useLoad(() => (can('or.manage') ? must(supabase.from('or_numbers').select('*').eq('order_id', id).order('seq')) : []), [id])
   const pieces = useLoad(() => fetchAll(() => supabase.rpc('piece_board', { p_order_id: Number(id), p_include_closed: true })), [id])
-  // Open pieces not linked to any order, for the "Link pieces" picker (Inventory only).
-  const unlinkedPieces = useLoad(async () => (receiving
-    ? (await fetchAll(() => supabase.rpc('piece_board').is('order_line_id', null))).filter((p) => p.stage !== 'REJECTED')
-    : []), [receiving])
   const [selected, setSelected] = useState(null)
   const [showAddLine, setShowAddLine] = useState(false)
+  // Open pieces not linked to any order, fetched only when the "Link pieces" modal is open.
+  const unlinkedPieces = useLoad(async () => (
+    (await fetchAll(() => supabase.rpc('piece_board').is('order_line_id', null))).filter((p) => p.stage !== 'REJECTED')
+  ), [], { enabled: receiving && !!selected })
   const action = useAction()
   const reload = () => { order.reload(); lines.reload(); pieces.reload(); unlinkedPieces.reload() }
 
@@ -241,7 +241,7 @@ function AllocateLineModal({ line, unlinked, manage, receiving, onClose, onSaved
 }
 
 function AddLineModal({ open, onClose, orderId, onSaved }) {
-  const items = useLoad(loadItems, [])
+  const items = useLoad(() => loadItems(), [], { enabled: open })
   const [f, setF] = useState({ item: null, qty: '', group_label: '' })
   const action = useAction()
   const submit = async (e) => {

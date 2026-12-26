@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { supabase, must } from '../supabase.js'
 import { useAuth } from '../auth.jsx'
-import { useLoad, useLookups, useStaff, fetchAll } from '../lib/data.js'
+import { useLoad, useLookups, useStaff, fetchAll, invalidateItemsCache } from '../lib/data.js'
 import { Page, Card, Alert, Table, Badge, Field, ActionResult, useAction } from '../components/ui.jsx'
 import { CardSkeleton } from '../components/Skeleton.jsx'
 import { PAGE_SKELETONS } from '../components/pageSkeletons.jsx'
@@ -110,6 +110,7 @@ function EditItemModal({ open, onClose, item, onSaved }) {
         reorder_level: Number(f.reorder_level || 0),
         active: f.active,
       }).eq('id', item.item_id))
+      invalidateItemsCache()
     }, 'Saved. The change is recorded in the audit log.')
     if (ok) onSaved()
   }

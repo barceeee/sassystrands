@@ -11,9 +11,9 @@ import { money, date, today } from '../lib/format.js'
 export default function Bundles() {
   const { can } = useAuth()
   const bundles = useLoad(() => must(supabase.from('v_sale_bundles').select('*').order('code')), [])
-  const items = useLoad(loadItems, [])
   const [status, setStatus] = useState('AVAILABLE')
   const [showNew, setShowNew] = useState(false)
+  const items = useLoad(() => loadItems(), [], { enabled: showNew })
   const action = useAction()
   const rows = (bundles.data ?? [])
     .filter((b) => !status || b.status === status)

@@ -15,8 +15,8 @@ export default function Stock() {
   const [params] = useSearchParams()
   const lookups = useLookups()
   const stock = useLoad(() => fetchAll(() => supabase.from('v_stock_on_hand').select('*').order('category').order('style').order('length_in').order('item_id')), [])
-  const items = useLoad(loadItems, [])
   const [showForm, setShowForm] = useState(false)
+  const items = useLoad(() => loadItems(), [], { enabled: showForm })
   const [f, setF] = useState({
     q: '', category: '', draw: '', style: '',
     inStock: params.get('low') || params.get('negative') ? false : true,
