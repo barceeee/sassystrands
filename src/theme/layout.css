@@ -29,7 +29,7 @@
 /* Collapsible sidebar on desktop */
 @media (min-width: 861px) {
   .shell.collapsed {
-    grid-template-columns: 0 minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
   .shell.collapsed .sidebar {
     display: none;
