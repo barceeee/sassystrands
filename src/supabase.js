@@ -40,6 +40,9 @@ function friendlyDbError(msg) {
   for (const [name, friendly] of Object.entries(CONSTRAINT_MESSAGES)) {
     if (msg.includes(name)) return friendly
   }
+  if (msg.includes('archived_records_unique_active_idx')) {
+    return 'This record is already in the Archive.'
+  }
   if (msg.includes('duplicate key value violates unique constraint')) {
     return 'A record with that exact value already exists.'
   }

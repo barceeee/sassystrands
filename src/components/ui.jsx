@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { titleCase } from '../lib/format.js'
+import { pushToast } from './Toast.jsx'
 
 export function Page({ title, actions, children, subtitle }) {
   useEffect(() => { document.title = `${title} · Sassy Strands` }, [title])
@@ -56,33 +57,40 @@ const BADGE_TONES = {
 }
 export const Badge = ({ value, label }) => <span className={`badge badge-${BADGE_TONES[value] ?? 'grey'}`}>{label ?? titleCase(value)}</span>
 
-// Wraps an async action: tracks busy state and shows the error (or a success message).
+// Wraps an async action: tracks busy state and emits floating bubble notifications (toasts).
 export function useAction() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [done, setDone] = useState(null)
+  const setErr = (msg) => {
+    setError(msg)
+    if (msg) pushToast(msg, 'error')
+  }
+  const setOk = (msg) => {
+    setDone(msg)
+    if (msg) pushToast(msg, 'success')
+  }
   const run = async (fn, successMessage) => {
     setBusy(true); setError(null); setDone(null)
     try {
       const r = await fn()
-      if (successMessage) setDone(typeof successMessage === 'function' ? successMessage(r) : successMessage)
+      if (successMessage) {
+        const msg = typeof successMessage === 'function' ? successMessage(r) : successMessage
+        setOk(msg)
+      }
       return r ?? true
     } catch (e) {
-      setError(e.message ?? String(e))
+      setErr(e.message ?? String(e))
       return undefined
     } finally {
       setBusy(false)
     }
   }
-  return { busy, error, done, run, setError, setDone }
+  return { busy, error, done, run, setError: setErr, setDone: setOk }
 }
 
-export const ActionResult = ({ action }) => (
-  <>
-    <Alert>{action.error}</Alert>
-    <Alert kind="success">{action.done}</Alert>
-  </>
-)
+// Notifications now float as toast bubbles globally (zero inline layout shift).
+export const ActionResult = () => null
 
 // Searchable product picker over v_items.
 export function ItemPicker({ items, value, onChange, filter, required, id }) {

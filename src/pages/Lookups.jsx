@@ -21,7 +21,19 @@ const LISTS = [
 const breakable = (code) => code.split('_').flatMap((part, i) => (i ? [<wbr key={i} />, `_${part}`] : [part]))
 
 export default function Lookups() {
-  const data = useLoad(() => loadLookups(true), [])
+  const data = useLoad(async () => {
+    const [lookups, archived] = await Promise.all([
+      loadLookups(true),
+      rpc('active_archived_keys').catch(() => []),
+    ])
+    const hidden = new Set((archived ?? []).map((a) => `${a.entity_type}:${a.entity_id}`))
+    return {
+      styles: (lookups.styles ?? []).filter((r) => !hidden.has(`style:${r.code}`)),
+      laceTypes: (lookups.laceTypes ?? []).filter((r) => !hidden.has(`lace_type:${r.code}`)),
+      laceSizes: (lookups.laceSizes ?? []).filter((r) => !hidden.has(`lace_size:${r.code}`)),
+      locations: (lookups.locations ?? []).filter((r) => !hidden.has(`location:${r.code}`)),
+    }
+  }, [])
   const reloadAll = () => { invalidateLookupsCache(); data.reload() }
   if (data.loading) return PAGE_SKELETONS.lookups
   return (
