@@ -89,7 +89,16 @@ export default function Users() {
     fetchUsersList(false)
       .then((next) => { if (active) { setList(next); setLoading(false) } })
       .catch((e) => { if (active) { setError(e.message ?? String(e)); setLoading(false) } })
-    return () => { active = false }
+    const onChange = (e) => {
+      const tables = e.detail?.tables ?? []
+      if (tables.includes('profiles') || tables.includes('archived_records')) {
+        fetchUsersList(true)
+          .then((next) => { if (active) setList(next) })
+          .catch(() => {})
+      }
+    }
+    window.addEventListener('ss:data-change', onChange)
+    return () => { active = false; window.removeEventListener('ss:data-change', onChange) }
   }, [])
   const users = { data: list, error, loading, reload: () => reloadUsers(true) }
   const action = useAction()

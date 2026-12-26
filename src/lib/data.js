@@ -14,25 +14,33 @@ export function useLoad(fn, deps = [], options = {}) {
     return () => { mounted.current = false }
   }, [])
 
-  const run = useCallback(async () => {
+  const run = useCallback(async (silent = false) => {
     if (!enabled) return
     const id = ++seq.current
-    setState((s) => ({ ...s, loading: true, error: null }))
+    if (!silent) setState((s) => ({ ...s, loading: true, error: null }))
     try {
       const data = await fn()
       if (mounted.current && id === seq.current) setState({ data, error: null, loading: false })
     } catch (e) {
-      if (mounted.current && id === seq.current) setState({ data: null, error: e.message ?? String(e), loading: false })
+      if (mounted.current && id === seq.current) setState((s) => ({ data: silent ? s.data : null, error: e.message ?? String(e), loading: false }))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, enabled])
 
   useEffect(() => {
-    if (enabled) run()
+    if (enabled) run(false)
     else setState((s) => (s.loading ? { ...s, loading: false } : s))
   }, [run, enabled])
 
-  return { ...state, reload: run }
+  // Auto-refresh silently whenever Supabase Realtime reports a change from any user.
+  useEffect(() => {
+    if (!enabled) return
+    const onChange = () => run(true)
+    window.addEventListener('ss:data-change', onChange)
+    return () => window.removeEventListener('ss:data-change', onChange)
+  }, [run, enabled])
+
+  return { ...state, reload: () => run(false) }
 }
 
 // PostgREST returns at most 1000 rows per request; page through larger tables.
@@ -88,6 +96,7 @@ export async function loadStaff(force = false) {
   })()
   return staffPromise
 }
+export const invalidateStaffCache = () => { staffCache = null }
 export const useStaff = () => useLoad(() => loadStaff(), []).data ?? {}
 
 // Product catalog cache + in-flight deduplication so navigating across pages doesn't re-fetch v_items every time.

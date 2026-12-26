@@ -5,6 +5,7 @@ import { Loading } from './ui.jsx'
 import ConfirmModal from './ConfirmModal.jsx'
 import { ROLE_LABELS, ROLE_TONES } from '../lib/perms.js'
 import { allowedPath } from '../lib/home.js'
+import { useRealtimeSync } from '../lib/realtime.js'
 import '../pages/station/Station.css'
 
 const ICONS = {
@@ -57,6 +58,7 @@ export default function Layout() {
   const [open, setOpen] = useState(false)
   const [confirmSignOut, setConfirmSignOut] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
+  useRealtimeSync(true)
 
   const links = NAV.filter((n) => can(n.perm) && allowedPath(role, n.to))
   const groups = GROUP_ORDER
