@@ -94,6 +94,15 @@ function AddLookupModal({ open, onClose, list, onSaved }) {
   const submit = async (e) => {
     e.preventDefault()
     const code = f.code.trim().toUpperCase().replace(/\s+/g, '_')
+    const isLaceSize = list.table === 'lace_sizes'
+    if (isLaceSize && !/^\d{1,2}X\d{1,2}$/.test(code)) {
+      action.setError('Lace size code must look like 5X5 or 13X6 (digits, X, digits).')
+      return
+    }
+    if (!isLaceSize && !/^[A-Z0-9_]+$/.test(code)) {
+      action.setError('Code may only contain letters, numbers, and underscores.')
+      return
+    }
     const entityType = ENTITY_MAP[list.table]
     try {
       const dups = await rpc('check_archived_duplicate', { p_entity_type: entityType, p_entity_id: code, p_label: f.label.trim() })
@@ -131,7 +140,9 @@ function AddLookupModal({ open, onClose, list, onSaved }) {
       </>}
     >
       <form id={formId} className="form" onSubmit={submit}>
-        <Field label="New code" hint={list.codeHint} wide><input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} required /></Field>
+        <Field label="New code" hint={list.table === 'lace_sizes' ? 'Format: digits, X, digits (e.g. 13X6)' : `${list.codeHint} (letters, numbers, _)`} wide>
+          <input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} placeholder={list.table === 'lace_sizes' ? 'e.g. 13X6' : list.codeHint} required />
+        </Field>
         <Field label="Label" wide><input value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} required /></Field>
         <div className="wide"><ActionResult action={action} /></div>
       </form>
