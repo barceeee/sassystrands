@@ -14,16 +14,16 @@
   min-height: 100vh;
   min-height: 100dvh; /* excludes the mobile browser's address bar */
 }
-.topbar { padding-inline: var(--ss-layout-gutter); }
+.topbar { position: static; top: auto; padding-inline: var(--ss-layout-gutter); }
 .content { padding: var(--ss-layout-gutter); }
 
-/* The sidebar stays in view while long pages scroll. */
+/* The sidebar stays in view while long pages scroll; top is 0 since the topbar is static. */
 @media (min-width: 861px) {
   .sidebar {
     position: sticky;
-    top: var(--ss-layout-topbar);
+    top: 0;
     align-self: start;
-    height: calc(100dvh - var(--ss-layout-topbar));
+    height: 100dvh;
     overflow-y: auto;
   }
 }
@@ -40,7 +40,7 @@
 
 /* Data tables: on smaller screens rows stay on one line and the table scrolls inside its card
    instead of squeezing values like SO-00012 onto two lines. */
-th { white-space: nowrap; }
+th { white-space: nowrap; position: static; top: auto; }
 @media (max-width: 1100px) {
   .table-wrap > table { min-width: max-content; }
 }
