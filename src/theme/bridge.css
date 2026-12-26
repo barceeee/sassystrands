@@ -27,20 +27,21 @@
 }
 
 :root {
+  color-scheme: dark;
   font-family: var(--ss-font-body);
   font-size: var(--ss-text-md);
   line-height: var(--ss-leading-normal);
   color: var(--ss-color-ink);
   -webkit-font-smoothing: antialiased;
   min-height: 100%;
-  /* The canvas the glass sits on: a quiet pearl-to-stone wash, never darker than color.stone,
-     which is one of the backdrops the contrast tests check. */
   background-color: var(--ss-color-canvas);
-  background-image:
-    radial-gradient(1200px 800px at 0% 0%, var(--ss-color-off-white) 0%, transparent 60%),
-    radial-gradient(1000px 720px at 100% 100%, var(--ss-color-stone) 0%, transparent 65%);
 }
-body { background: transparent; }
+body { background: var(--ss-color-canvas); color: var(--ss-color-ink); }
+
+/* Refined scrollbars */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--ss-color-line-strong); border-radius: 99px; }
+::-webkit-scrollbar-track { background: transparent; }
 
 /* Typography */
 h1, h2, h3 {
@@ -52,78 +53,150 @@ h1, h2, h3 {
 }
 h1 { font-size: var(--ss-text-xl); }
 h2 { font-size: var(--ss-text-lg); }
-.login-intro h1 { font-size: var(--ss-text-xxl); color: var(--ss-color-ink); }
-a { color: var(--ss-color-graphite); text-underline-offset: 3px; }
+.page-head p { margin: 4px 0 0; font-size: var(--ss-text-sm); color: var(--ss-color-muted); }
+a { color: var(--ss-color-ink-soft); text-underline-offset: 3px; text-decoration-color: var(--ss-color-line-strong); }
+a:hover { color: var(--ss-color-ink); text-decoration-color: var(--ss-color-ink); }
 
 /* Shapes */
 .card, .stat, .stage-col, .table-wrap { border-radius: var(--ss-radius-lg); }
 .card { padding: var(--ss-space-5); }
+.card-table { padding: 0; overflow: hidden; }
+.card-table .table-wrap { border: none; border-radius: 0; box-shadow: none; }
 button, .button {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--ss-space-2);
   min-height: var(--ss-size-control);
   border-radius: var(--ss-radius-md); color: var(--ss-color-ink); font-weight: var(--ss-weight-medium);
+  font-size: var(--ss-text-sm);
 }
-button.small, .button.small { min-height: var(--ss-size-control-sm); }
+button.small, .button.small { min-height: var(--ss-size-control-sm); font-size: 0.8rem; }
 button.link { min-height: 0; display: inline; }
-/* Buttons are inline-flex above; keep the mobile menu button hidden on wide screens. */
 .menu-btn { display: none; }
 @media (max-width: 860px) { .menu-btn { display: inline-flex; } }
 button.primary, .button.primary { color: var(--ss-color-on-strong); }
-button.danger { color: var(--ss-color-danger); }
-button.link { color: var(--ss-color-graphite); }
+button.danger { color: var(--ss-color-danger); border-color: color-mix(in srgb, var(--ss-color-danger) 35%, transparent); }
+button.danger:hover:not(:disabled) { background: var(--ss-color-danger-soft); }
+button.link { color: var(--ss-color-ink-soft); }
 
 /* Chrome */
-.topbar { border-bottom-color: var(--ss-glass-subtle-border); }
-.sidebar { border-right-color: var(--ss-glass-subtle-border); }
-/* Selection reads as a solid graphite silhouette (glass--selected); hover is a quiet wash. */
-.sidebar { gap: var(--ss-space-1); padding: var(--ss-space-4) var(--ss-space-3); }
-.sidebar a {
-  border: 1px solid transparent; border-radius: var(--ss-radius-md);
-  padding: 9px 14px; color: var(--ss-color-ink-soft); font-weight: var(--ss-weight-medium);
+.topbar { border-bottom: 1px solid var(--ss-color-line); }
+.brand-monogram {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: inline-grid; place-items: center; flex-shrink: 0;
+  background: var(--ss-color-graphite); color: var(--ss-color-on-strong);
+  font-family: var(--ss-font-display); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em;
 }
-.sidebar a:hover:not(.active) { background: var(--ss-color-tint); color: var(--ss-color-ink); }
-.sidebar a.active { color: var(--ss-color-on-strong); border-color: var(--_glass-border); font-weight: var(--ss-weight-semibold); }
+.brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+.brand-text strong { font-family: var(--ss-font-display); font-size: 0.98rem; font-weight: 500; letter-spacing: -0.01em; color: var(--ss-color-ink); }
+.brand-text small { font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ss-color-muted); }
 
-/* Tabs: a glass track holding pill tabs; the active tab is the graphite silhouette. */
+/* Sidebar grouped navigation */
+.sidebar {
+  border-right: 1px solid var(--ss-color-line);
+  gap: 2px;
+  padding: var(--ss-space-4) var(--ss-space-3);
+}
+.nav-section { display: flex; flex-direction: column; gap: 2px; margin-bottom: var(--ss-space-3); }
+.nav-section-label {
+  padding: 6px 12px 4px;
+  font-size: 0.68rem; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase;
+  color: var(--ss-color-muted);
+}
+.sidebar a {
+  display: flex; align-items: center; gap: 10px;
+  border: 1px solid transparent; border-radius: var(--ss-radius-md);
+  padding: 8px 12px; color: var(--ss-color-muted); font-size: 0.875rem; font-weight: var(--ss-weight-medium);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.sidebar a svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.85; }
+.sidebar a:hover:not(.active) { background: var(--ss-color-tint); color: var(--ss-color-ink); }
+.sidebar a.active {
+  background: var(--ss-color-tint);
+  border-color: var(--ss-color-line);
+  color: var(--ss-color-ink);
+  font-weight: var(--ss-weight-semibold);
+  box-shadow: none;
+}
+.sidebar a.active svg { opacity: 1; }
+
+/* Tabs: a clean dark track holding crisp pill tabs */
 .tabs {
   width: fit-content; max-width: 100%;
-  gap: var(--ss-space-1); padding: var(--ss-space-1);
-  border-radius: var(--ss-radius-pill);
+  gap: var(--ss-space-1); padding: 4px;
+  border-radius: var(--ss-radius-md);
   flex-wrap: nowrap;
 }
 .tabs button {
-  flex: none; min-height: 36px;
-  border: 1px solid transparent; border-radius: var(--ss-radius-pill);
-  padding: 7px 18px; color: var(--ss-color-ink-soft); font-weight: var(--ss-weight-medium);
+  flex: none; min-height: 32px;
+  border: 1px solid transparent; border-radius: var(--ss-radius-sm);
+  padding: 5px 14px; color: var(--ss-color-muted); font-size: 0.84rem; font-weight: var(--ss-weight-medium);
 }
 .tabs button:hover:not(.active) { background: var(--ss-color-tint); color: var(--ss-color-ink); }
 .tabs button.active, .tabs button[aria-selected="true"] {
   color: var(--ss-color-on-strong); border-color: var(--_glass-border); font-weight: var(--ss-weight-semibold);
 }
-/* On phones the track wraps instead of scrolling, so the selected tab is never off-screen. */
 @media (max-width: 860px) {
-  .tabs { flex-wrap: wrap; width: 100%; border-radius: var(--ss-radius-lg); }
+  .tabs { flex-wrap: wrap; width: 100%; }
 }
-.role { background: var(--ss-color-tint); color: var(--ss-color-ink-soft); }
-/* On phones the sidebar floats over content, so it uses the more opaque raised glass. */
+.role {
+  background: var(--ss-color-tint);
+  color: var(--ss-color-ink-soft);
+  border: 1px solid var(--ss-color-line);
+  font-size: 0.72rem; letter-spacing: 0.04em;
+}
 @media (max-width: 860px) {
   .sidebar {
     box-shadow: var(--ss-shadow-lg);
     --_glass-bg: var(--ss-glass-raised-bg);
-    --_glass-blur: var(--ss-glass-raised-blur);
     --_glass-fallback: var(--ss-glass-raised-fallback);
   }
 }
 
-/* Fields stay near-opaque: typed text is the content, so it gets the highest contrast. */
+/* Integrated table toolbar & stage pills */
+.table-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ss-color-line);
+}
+.stage-pills {
+  display: flex; align-items: center; gap: 4px; overflow-x: auto; max-width: 100%; padding-bottom: 2px;
+}
+.stage-pill {
+  flex: none; min-height: 30px; padding: 4px 11px;
+  border-radius: var(--ss-radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ss-color-muted);
+  font-size: 0.78rem; font-weight: 500;
+  white-space: nowrap;
+  box-shadow: none;
+}
+.stage-pill:hover { background: var(--ss-color-tint); color: var(--ss-color-ink); box-shadow: none; }
+.stage-pill.active {
+  background: var(--ss-color-graphite);
+  color: var(--ss-color-on-strong);
+  border-color: var(--ss-color-graphite);
+  font-weight: 600;
+}
+.stage-pill span { opacity: 0.72; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.table-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--ss-color-line);
+  background: var(--ss-glass-subtle-fallback);
+  font-size: 0.78rem; color: var(--ss-color-muted);
+}
+
+/* Fields */
 input, select, textarea {
   background: var(--ss-color-field);
   border-color: var(--ss-color-line-strong);
   color: var(--ss-color-ink);
+  font-size: var(--ss-text-sm);
   transition: border-color var(--ss-motion-fast) var(--ss-motion-ease), box-shadow var(--ss-motion-fast) var(--ss-motion-ease);
 }
 input:not([type="checkbox"], [type="radio"], [type="file"]), select { height: var(--ss-size-control); }
-::placeholder { color: var(--ss-color-muted); opacity: 1; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--ss-color-graphite); }
+::placeholder { color: var(--ss-color-muted); opacity: 0.85; }
 input:focus, select:focus, textarea:focus {
   outline: none;
   border-color: var(--ss-color-focus);
@@ -134,62 +207,110 @@ button:focus-visible, .button:focus-visible, a:focus-visible {
   outline-offset: 2px;
 }
 
-/* Forms: fields line up from the top, so a hint under one field no longer pushes the
-   inputs beside it up. Buttons placed inside a field row line up with the inputs. */
+/* Forms */
 .form { align-items: start; }
 .form > :is(button, .button) { align-self: end; }
-/* Order and bundle line rows (a .form inside a .form) have no hints; there the value
-   controls line up at the bottom with the product select and the Remove button. */
 .form .form { align-items: end; }
-/* Those rows set fixed columns inline; on phones stack them so the page never scrolls sideways. */
 @media (max-width: 640px) {
   .form .form { grid-template-columns: 1fr !important; }
   .form .form > :is(button, .button) { justify-self: start; }
 }
 .field { gap: 6px; }
-.field > span { font-weight: var(--ss-weight-medium); color: var(--ss-color-ink); }
+.field > span { font-size: 0.82rem; font-weight: var(--ss-weight-medium); color: var(--ss-color-ink-soft); }
 .field > small { line-height: 1.35; }
 
-/* Tables on glass */
-th, tfoot td { background: var(--ss-glass-raised-bg); color: var(--ss-color-muted); }
-tfoot td { color: var(--ss-color-ink); }
-th { letter-spacing: 0.02em; }
+/* Tables on obsidian surfaces */
+table { font-size: 0.875rem; }
+th {
+  background: var(--ss-glass-subtle-fallback);
+  color: var(--ss-color-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ss-color-line);
+}
+td { padding: 10px 14px; vertical-align: middle; border-bottom: 1px solid var(--ss-color-line); }
+tfoot td { background: var(--ss-glass-subtle-fallback); color: var(--ss-color-ink); border-top: 1px solid var(--ss-color-line-strong); border-bottom: none; }
 tbody tr:hover { background: var(--ss-color-tint); }
-td { vertical-align: middle; }
+tbody tr:last-child td { border-bottom: none; }
 
-/* Status keeps its meaning in muted, earthy tones */
+/* Dot-indicator status badges */
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 9px; border-radius: 99px;
+  font-size: 0.74rem; font-weight: 500; white-space: nowrap;
+}
+.badge::before {
+  content: '';
+  width: 6px; height: 6px; border-radius: 50%;
+  background: currentColor; flex-shrink: 0;
+}
 .badge-green, .alert-success { background: var(--ss-color-success-soft); color: var(--ss-color-success); }
-.alert { border-color: color-mix(in srgb, currentColor 22%, transparent); }
-a.stat:hover, .job:hover { border-color: var(--_glass-border); }
+.badge-red, .alert-error { background: var(--ss-color-danger-soft); color: var(--ss-color-danger); }
+.badge-amber, .alert-warning { background: var(--ss-color-warning-soft); color: var(--ss-color-warning); }
+.badge-blue, .alert-info { background: var(--ss-color-info-soft); color: var(--ss-color-info); }
+.badge-purple { background: var(--ss-color-accent-soft); color: var(--ss-color-accent); }
+.badge-grey { background: var(--ss-color-tint); color: var(--ss-color-muted); }
+.alert { border-color: color-mix(in srgb, currentColor 24%, transparent); font-size: var(--ss-text-sm); }
 
-/* KPI tiles: quiet label on top, figure pinned to the bottom. Tiles in a row share one height,
-   so every figure sits on the same line however many lines its label wraps to. */
+/* KPI tiles */
 .stat {
-  display: flex; flex-direction: column; justify-content: space-between; gap: var(--ss-space-3);
-  min-height: 112px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: var(--ss-space-2);
+  min-height: 98px;
   padding: var(--ss-space-4) var(--ss-space-5);
-  container-type: inline-size; /* figures size themselves to the tile width */
-  font-size: var(--ss-text-sm); font-weight: var(--ss-weight-medium); line-height: 1.35;
+  container-type: inline-size;
+  font-size: 0.78rem; font-weight: var(--ss-weight-medium); line-height: 1.35;
   color: var(--ss-color-muted);
 }
 .stat b {
   display: block; margin-top: auto;
   font-family: var(--ss-font-body);
-  /* Tiles in a grid share a width, so every figure in a row gets the same size, and a
-     13-character amount such as ₱1,248,350.00 still fits on one line. */
   font-size: clamp(1.25rem, 13cqi, 1.75rem); font-weight: var(--ss-weight-semibold);
   white-space: nowrap;
-  line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1.05; letter-spacing: -0.025em; font-variant-numeric: tabular-nums lining-nums;
   color: var(--ss-color-ink);
 }
-/* Phones: one tile per row as a compact line, label left and figure right, so every
-   figure lines up on the same right edge. */
+.stat .stat-meta {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: auto;
+}
+.stat .stat-meta b { margin-top: 0; }
 @media (max-width: 480px) {
-  .stat { flex-direction: row; align-items: center; min-height: 64px; gap: var(--ss-space-4); }
-  .stat b { margin-top: 0; margin-left: auto; font-size: 1.5rem; text-align: right; }
+  .stat { flex-direction: row; align-items: center; min-height: 60px; gap: var(--ss-space-4); }
+  .stat b { margin-top: 0; margin-left: auto; font-size: 1.4rem; text-align: right; }
 }
 .stat.warn b { color: var(--ss-color-warning); }
 .stat.bad b { color: var(--ss-color-danger); }
+a.stat:hover, .job:hover { border-color: var(--ss-color-line-strong); }
 
-.dropzone { background: var(--ss-glass-subtle-bg); border-color: var(--ss-color-line-strong); border-radius: var(--ss-radius-lg); }
+/* Unified KPI strip */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--ss-glass-surface-fallback);
+  border: 1px solid var(--ss-color-line);
+  border-radius: var(--ss-radius-lg);
+  overflow: hidden;
+}
+.kpi-strip .stat {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  border-right: 1px solid var(--ss-color-line);
+}
+.kpi-strip .stat:last-child { border-right: none; }
+@media (max-width: 960px) {
+  .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-strip .stat:nth-child(2n) { border-right: none; }
+  .kpi-strip .stat:nth-child(-n+2) { border-bottom: 1px solid var(--ss-color-line); }
+}
+
+/* Modal footer polish */
+.modal-head { border-bottom: 1px solid var(--ss-color-line); padding: 18px 22px; }
+.modal-body { padding: 20px 22px; }
+.modal-foot { border-top: 1px solid var(--ss-color-line); padding: 14px 22px; background: var(--ss-glass-subtle-fallback); }
+
+.dropzone { background: var(--ss-glass-subtle-fallback); border-color: var(--ss-color-line-strong); border-radius: var(--ss-radius-lg); }
 .timeline li { border-bottom-color: var(--ss-color-line); }

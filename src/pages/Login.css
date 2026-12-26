@@ -1,4 +1,4 @@
-/* Editorial wig atelier landing page — uses Sassy Strands --ss-* theme tokens exclusively */
+/* Deep Obsidian editorial wig atelier landing page */
 
 .landing {
   position: relative;
@@ -10,9 +10,9 @@
   padding: clamp(20px, 3vw, 48px);
   overflow: hidden;
   background:
-    radial-gradient(920px 640px at 14% 18%, rgba(255, 255, 255, 0.72) 0%, transparent 62%),
-    radial-gradient(760px 580px at 88% 82%, rgba(220, 215, 207, 0.65) 0%, transparent 68%),
-    radial-gradient(540px 420px at 52% 48%, rgba(242, 240, 236, 0.55) 0%, transparent 70%);
+    radial-gradient(900px 620px at 12% 16%, rgba(236, 230, 220, 0.05) 0%, transparent 62%),
+    radial-gradient(760px 580px at 88% 84%, rgba(192, 171, 223, 0.04) 0%, transparent 66%),
+    var(--ss-color-canvas);
 }
 
 /* Flowing hair-strand decorative backdrop lines */
@@ -22,7 +22,7 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  opacity: 0.42;
+  opacity: 0.14;
   z-index: 0;
 }
 
@@ -52,13 +52,12 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--ss-color-charcoal);
+  background: var(--ss-color-graphite);
   color: var(--ss-color-on-strong);
   font-family: var(--ss-font-display);
   font-size: 1rem;
   font-weight: var(--ss-weight-semibold);
   letter-spacing: 0.04em;
-  box-shadow: var(--ss-shadow-sm);
 }
 
 .landing-brand-text {
@@ -82,15 +81,14 @@
 }
 
 .landing-top-tag {
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
+  font-size: 0.74rem;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--ss-color-muted);
   padding: 6px 14px;
   border-radius: var(--ss-radius-pill);
-  border: 1px solid var(--ss-glass-subtle-border);
-  background: var(--ss-glass-subtle-bg);
-  backdrop-filter: blur(12px);
+  border: 1px solid var(--ss-color-line);
+  background: var(--ss-glass-surface-fallback);
 }
 
 .landing-main {
@@ -106,7 +104,6 @@
   padding-block: clamp(24px, 4vw, 48px);
 }
 
-/* Left editorial hero */
 .landing-hero {
   display: flex;
   flex-direction: column;
@@ -128,7 +125,7 @@
   content: '';
   width: 28px;
   height: 1px;
-  background: var(--ss-color-stone-deep);
+  background: var(--ss-color-line-strong);
 }
 
 .landing-hero h1 {
@@ -143,13 +140,13 @@
 
 .landing-hero h1 em {
   font-style: italic;
-  color: var(--ss-color-graphite);
+  color: var(--ss-color-muted);
 }
 
 .landing-lead {
   margin: 0;
   max-width: 52ch;
-  font-size: clamp(0.98rem, 1.1vw, 1.08rem);
+  font-size: clamp(0.95rem, 1.05vw, 1.05rem);
   line-height: 1.65;
   color: var(--ss-color-muted);
 }
@@ -163,30 +160,22 @@
   gap: 22px;
   padding: 20px 24px;
   border-radius: var(--ss-radius-xl);
-  border: 1px solid var(--ss-glass-surface-border);
-  background: var(--ss-glass-surface-bg);
-  box-shadow: var(--ss-glass-highlight), var(--ss-glass-surface-shadow);
-  backdrop-filter: blur(var(--ss-glass-surface-blur)) saturate(var(--ss-glass-saturate));
-  -webkit-backdrop-filter: blur(var(--ss-glass-surface-blur)) saturate(var(--ss-glass-saturate));
+  border: 1px solid var(--ss-color-line);
+  background: var(--ss-glass-surface-fallback);
 }
 
 .wig-art {
   width: 168px;
   height: 168px;
   border-radius: var(--ss-radius-lg);
-  background:
-    radial-gradient(120px 120px at 50% 38%, rgba(255, 255, 255, 0.92) 0%, rgba(236, 234, 229, 0.85) 62%, rgba(220, 215, 207, 0.92) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.8);
+  background: radial-gradient(120px 120px at 50% 42%, #2B2723 0%, #171513 78%);
+  border: 1px solid var(--ss-color-line);
   display: grid;
   place-items: center;
   overflow: hidden;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), var(--ss-shadow-xs);
 }
 
-.wig-art svg {
-  width: 100%;
-  height: 100%;
-}
+.wig-art svg { width: 100%; height: 100%; }
 
 .wig-showcase-copy {
   display: flex;
@@ -212,7 +201,7 @@
 
 .wig-showcase-copy p {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   line-height: 1.5;
   color: var(--ss-color-muted);
 }
@@ -225,7 +214,7 @@
 }
 
 .wig-pill {
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: var(--ss-weight-medium);
   color: var(--ss-color-ink-soft);
   padding: 4px 10px;
@@ -238,31 +227,29 @@
 .landing-features {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
   margin-top: 4px;
 }
 
 .landing-feature {
   padding: 14px 16px;
   border-radius: var(--ss-radius-lg);
-  border: 1px solid var(--ss-glass-subtle-border);
-  background: var(--ss-glass-subtle-bg);
-  box-shadow: var(--ss-glass-highlight);
-  backdrop-filter: blur(var(--ss-glass-subtle-blur));
+  border: 1px solid var(--ss-color-line);
+  background: var(--ss-glass-subtle-fallback);
 }
 
 .landing-feature strong {
   display: block;
   font-family: var(--ss-font-display);
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: var(--ss-weight-medium);
   color: var(--ss-color-ink);
   margin-bottom: 4px;
 }
 
 .landing-feature span {
-  font-size: 0.82rem;
-  line-height: 1.4;
+  font-size: 0.8rem;
+  line-height: 1.45;
   color: var(--ss-color-muted);
 }
 
@@ -283,11 +270,9 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  border: 1px solid var(--ss-glass-raised-border);
-  background: var(--ss-glass-raised-bg);
-  box-shadow: var(--ss-glass-highlight), var(--ss-glass-raised-shadow);
-  backdrop-filter: blur(var(--ss-glass-raised-blur)) saturate(var(--ss-glass-saturate));
-  -webkit-backdrop-filter: blur(var(--ss-glass-raised-blur)) saturate(var(--ss-glass-saturate));
+  border: 1px solid var(--ss-color-line-strong);
+  background: var(--ss-glass-surface-fallback);
+  box-shadow: var(--ss-shadow-lg);
 }
 
 .landing-card-head {
@@ -306,7 +291,7 @@
 
 .landing-card-head p {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   color: var(--ss-color-muted);
 }
 
@@ -319,7 +304,7 @@
 .landing-foot-note {
   margin: 0;
   text-align: center;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: var(--ss-color-muted);
 }
 
@@ -337,7 +322,7 @@
   margin: 0 auto;
   padding-top: 16px;
   border-top: 1px solid var(--ss-color-line);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--ss-color-muted);
 }
 
@@ -360,18 +345,11 @@
 }
 
 @media (max-width: 640px) {
-  .landing-top-tag {
-    display: none;
-  }
+  .landing-top-tag { display: none; }
   .wig-showcase {
     grid-template-columns: 1fr;
     justify-items: start;
   }
-  .wig-art {
-    width: 100%;
-    height: 180px;
-  }
-  .landing-features {
-    grid-template-columns: 1fr;
-  }
+  .wig-art { width: 100%; height: 180px; }
+  .landing-features { grid-template-columns: 1fr; }
 }

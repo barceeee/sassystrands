@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, must, rpc } from '../supabase.js'
 import { useAuth } from '../auth.jsx'
 import { useLoad, useLookups, loadItems, fetchAll } from '../lib/data.js'
-import { Page, Card, Alert, Table, Badge, Field, ItemPicker, ActionResult, useAction } from '../components/ui.jsx'
+import { Page, Alert, Table, Badge, Field, ItemPicker, ActionResult, useAction } from '../components/ui.jsx'
 import { CardSkeleton } from '../components/Skeleton.jsx'
 import Modal from '../components/Modal.jsx'
 import { qty, dateTime, pieceFor, PRODUCT_NOT_SET } from '../lib/format.js'
@@ -36,6 +36,11 @@ export default function Production() {
     return c
   }, [totals.data, includeClosed])
 
+  const totalPipeline = Object.values(counts).reduce((a, b) => a + b, 0)
+  const receivedCount = counts.RECEIVED ?? 0
+  const qaCount = (counts.FOR_QA ?? 0) + (counts.REJECTED ?? 0)
+  const readyCount = counts.READY ?? 0
+
   const rows = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean)
     return (board.data ?? []).filter((r) =>
@@ -49,28 +54,45 @@ export default function Production() {
   return (
     <Page
       title="Production"
-      subtitle="Every piece has its own serial and moves through RSB, wefting, ventilation and curling to QA when a station scans it."
+      subtitle="Every wig unit moves from intake through RSB, wefting, ventilation, curling, and QA via barcode scan."
       actions={receiving && (
         <button className="primary" onClick={() => setShowReceive(true)}>
           Receive to stock{readyPieces.length ? ` (${readyPieces.length})` : ''}
         </button>
       )}
     >
-      <div className="stats">
-        {stages.map((s) => (
-          <button type="button" key={s.code} className={`stat ${stage === s.code ? 'warn' : ''}`} aria-pressed={stage === s.code} onClick={() => pick(s.code)}>
-            {s.label}<b>{totals.data ? qty(counts[s.code] ?? 0) : '…'}</b>
-          </button>
-        ))}
+      {/* Unified KPI strip */}
+      <div className="kpi-strip">
+        <div className="stat">
+          Total in pipeline
+          <div className="stat-meta">
+            <b>{totals.data ? qty(totalPipeline) : '…'}</b>
+            <Badge value="IN_PRODUCTION" label="Active" />
+          </div>
+        </div>
+        <div className="stat">
+          Received at HQ
+          <div className="stat-meta">
+            <b>{totals.data ? qty(receivedCount) : '…'}</b>
+            <span className="muted small">{totalPipeline ? `${Math.round((receivedCount / totalPipeline) * 100)}%` : '0%'}</span>
+          </div>
+        </div>
+        <div className={`stat ${qaCount ? 'warn' : ''}`}>
+          Awaiting QA / Rework
+          <div className="stat-meta">
+            <b>{totals.data ? qty(qaCount) : '…'}</b>
+            <span className="muted small">{qaCount ? 'Needs review' : 'Clear'}</span>
+          </div>
+        </div>
+        <div className="stat">
+          Ready to ship
+          <div className="stat-meta">
+            <b>{totals.data ? qty(readyCount) : '…'}</b>
+            <Badge value="READY" label="QA passed" />
+          </div>
+        </div>
       </div>
-      <div className="filters">
-        <input type="search" placeholder="Serial, product, client, order" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select value={stage} onChange={(e) => pick(e.target.value)} aria-label="Stage">
-          <option value="">All stages</option>
-          {stages.map((s) => <option key={s.code} value={s.code}>{s.label}</option>)}
-        </select>
-        <label><input type="checkbox" checked={includeClosed} onChange={(e) => setIncludeClosed(e.target.checked)} /> Include shipped / in stock / canceled</label>
-      </div>
+
       <Alert>{board.error || totals.error || readyForStock.error}</Alert>
       {receiving && (
         <ReceiveToStockModal
@@ -81,23 +103,58 @@ export default function Production() {
           onDone={() => { reloadAll(); setShowReceive(false) }}
         />
       )}
-      {board.loading ? <CardSkeleton cols={6} /> : (
-        <Card title={`Pieces (${rows.length})`}>
+
+      {/* Main table card with integrated stage pills & search */}
+      <section className="card card-table">
+        <div className="table-toolbar">
+          <div className="stage-pills" role="tablist" aria-label="Production stage">
+            <button type="button" className={`stage-pill ${!stage ? 'active' : ''}`} onClick={() => pick('')}>
+              All <span>{totals.data ? qty(totalPipeline) : '…'}</span>
+            </button>
+            {stages.map((s) => (
+              <button
+                type="button"
+                key={s.code}
+                className={`stage-pill ${stage === s.code ? 'active' : ''}`}
+                aria-pressed={stage === s.code}
+                onClick={() => pick(s.code)}
+              >
+                {s.label} <span>{totals.data ? qty(counts[s.code] ?? 0) : '…'}</span>
+              </button>
+            ))}
+          </div>
+          <div className="actions">
+            <input type="search" placeholder="Search serial, product, order…" value={q} onChange={(e) => setQ(e.target.value)} style={{ minWidth: 220 }} />
+            <label className="muted small" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
+              <input type="checkbox" checked={includeClosed} onChange={(e) => setIncludeClosed(e.target.checked)} />
+              Include closed
+            </label>
+          </div>
+        </div>
+
+        {board.loading ? (
+          <div style={{ padding: 20 }}><CardSkeleton cols={6} /></div>
+        ) : (
           <Table
             onRowClick={(r) => navigate(`/pieces/${r.serial}`)}
             columns={[
-              { key: 'serial', label: 'Serial', render: (r) => <Link to={`/pieces/${r.serial}`} onClick={(e) => e.stopPropagation()}>{r.serial}</Link> },
+              { key: 'serial', label: 'Serial', render: (r) => <Link to={`/pieces/${r.serial}`} onClick={(e) => e.stopPropagation()} style={{ fontFamily: 'var(--ss-font-mono)', fontSize: '0.82rem' }}>{r.serial}</Link> },
               { key: 'item_name', label: 'Product', render: (r) => r.item_name ?? <span className="muted">{PRODUCT_NOT_SET}</span> },
               { key: 'stage_label', label: 'Stage', render: (r) => <Badge value={r.stage} label={r.stage_label} /> },
               { key: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> },
               { key: 'client_name', label: 'For', render: (r) => pieceFor(r) },
-              { key: 'stage_since', label: 'In stage since', render: (r) => dateTime(r.stage_since) },
+              { key: 'stage_since', label: 'In stage since', render: (r) => <span className="muted small">{dateTime(r.stage_since)}</span> },
             ]}
             rows={rows}
-            empty="No pieces."
+            empty="No pieces in this stage."
           />
-        </Card>
-      )}
+        )}
+
+        <div className="table-footer">
+          <span>Showing {qty(rows.length)} piece{rows.length === 1 ? '' : 's'}</span>
+          <span>Scroll inside table · Header stays pinned</span>
+        </div>
+      </section>
     </Page>
   )
 }

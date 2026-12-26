@@ -58,13 +58,13 @@ th {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--ss-glass-raised-fallback);
+  background: var(--ss-glass-subtle-fallback);
 }
 tfoot td {
   position: sticky;
   bottom: 0;
   z-index: 1;
-  background: var(--ss-glass-raised-fallback);
+  background: var(--ss-glass-subtle-fallback);
 }
 @media (max-width: 1100px) {
   .table-wrap > table { min-width: max-content; }
