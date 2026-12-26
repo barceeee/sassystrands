@@ -48,6 +48,23 @@ function LookupList({ list, rows, onSaved }) {
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(null)
   const action = useAction()
+  const confirm = useConfirm()
+
+  const toggleActive = async (r) => {
+    const next = !r.active
+    const okConfirm = await confirm.ask({
+      title: next ? `Activate ${r.code}` : `Deactivate ${r.code}`,
+      message: `${next ? 'Activate' : 'Deactivate'} "${r.label}" (${r.code})? ${next ? 'It will appear in pickers again.' : 'It will be hidden from pickers but not archived.'}`,
+      confirmLabel: next ? 'Activate' : 'Deactivate',
+      danger: !next,
+    })
+    if (!okConfirm) return
+    action.run(async () => {
+      await must(supabase.from(list.table).update({ active: next }).eq('code', r.code))
+      onSaved()
+    }, `${r.label} ${next ? 'activated' : 'deactivated'}.`)
+  }
+
   return (
     <Card
       title={list.title}
@@ -66,7 +83,10 @@ function LookupList({ list, rows, onSaved }) {
             { key: 'act', label: '', render: (r) => (
               <div className="actions">
                 <button className="small" onClick={() => setEditing(r)}>Edit</button>
-                {r.active && <ArchiveButton entityType={ENTITY_MAP[list.table]} entityId={r.code} label={r.label} onArchived={onSaved} />}
+                <button className="small" disabled={action.busy} onClick={() => toggleActive(r)}>
+                  {r.active ? 'Deactivate' : 'Activate'}
+                </button>
+                <ArchiveButton entityType={ENTITY_MAP[list.table]} entityId={r.code} label={r.label} onArchived={onSaved} />
               </div>
             ) },
           ]}
@@ -76,6 +96,7 @@ function LookupList({ list, rows, onSaved }) {
       </div>
       <AddLookupModal open={adding} onClose={() => setAdding(false)} list={list} onSaved={() => { setAdding(false); action.setDone('Added.'); onSaved() }} />
       <EditLookupModal row={editing} onClose={() => setEditing(null)} list={list} onSaved={() => { setEditing(null); action.setDone('Updated.'); onSaved() }} />
+      <ConfirmModal {...confirm.props} busy={action.busy} />
       <ActionResult action={action} />
     </Card>
   )

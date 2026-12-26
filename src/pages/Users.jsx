@@ -93,12 +93,28 @@ export default function Users() {
   }, [])
   const users = { data: list, error, loading, reload: () => reloadUsers(true) }
   const action = useAction()
+  const confirm = useConfirm()
   const [showNew, setShowNew] = useState(false)
   const [editing, setEditing] = useState(null)
   const [resetting, setResetting] = useState(null)
   const stationLoad = useStations()
   const stations = stationLoad.list
   const stationLabel = (code) => stations.find((x) => x.code === code)?.label ?? code ?? '—'
+
+  const toggleActive = async (u) => {
+    const next = !u.active
+    const okConfirm = await confirm.ask({
+      title: next ? `Activate ${u.full_name}` : `Deactivate ${u.full_name}`,
+      message: `${next ? 'Activate' : 'Deactivate'} "${u.full_name}"? ${next ? 'They will be able to sign in again.' : 'They will be blocked from signing in without archiving.'}`,
+      confirmLabel: next ? 'Activate' : 'Deactivate',
+      danger: !next,
+    })
+    if (!okConfirm) return
+    action.run(async () => {
+      await adminUsers({ action: 'update', id: u.id, active: next })
+      users.reload()
+    }, `${u.full_name} ${next ? 'activated' : 'deactivated'}.`)
+  }
 
   return (
     <Page
@@ -127,6 +143,7 @@ export default function Users() {
         onClose={() => setResetting(null)}
         onSaved={(msg) => { setResetting(null); action.setDone(msg) }}
       />
+      <ConfirmModal {...confirm.props} busy={action.busy} />
       <Card>
         <ActionResult action={action} />
         <Alert>{users.error}</Alert>
@@ -141,8 +158,13 @@ export default function Users() {
               { key: 'act', label: '', render: (u) => (
                 <div className="actions">
                   <button className="small" onClick={() => setEditing(u)}>Edit</button>
+                  {u.id !== profile.id && (
+                    <button className="small" disabled={action.busy} onClick={() => toggleActive(u)}>
+                      {u.active ? 'Deactivate' : 'Activate'}
+                    </button>
+                  )}
                   <button className="small" onClick={() => setResetting(u)}>Reset password</button>
-                  {u.id !== profile.id && u.active && (
+                  {u.id !== profile.id && (
                     <ArchiveButton entityType="user" entityId={u.id} label={u.full_name} onArchived={() => users.reload()} />
                   )}
                 </div>

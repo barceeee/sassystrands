@@ -23,6 +23,8 @@ export default function ItemDetail() {
   const counts = useLoad(() => must(supabase.from('v_count_variance').select('*').eq('item_id', id).order('count_date', { ascending: false })), [id])
   const [editOpen, setEditOpen] = useState(false)
   const [moveOpen, setMoveOpen] = useState(false)
+  const action = useAction()
+  const confirm = useConfirm()
   const reload = () => { item.reload(); byLoc.reload(); moves.reload(); counts.reload() }
 
   // Running balance, newest first for display.
@@ -32,6 +34,23 @@ export default function ItemDetail() {
   if (item.loading) return PAGE_SKELETONS.itemDetail
   if (item.error) return <Alert>{item.error}</Alert>
   const it = item.data
+
+  const toggleActive = async () => {
+    const next = !it.active
+    const okConfirm = await confirm.ask({
+      title: next ? 'Activate product' : 'Deactivate product',
+      message: `${next ? 'Activate' : 'Deactivate'} "${it.name}"? ${next ? 'It will appear in pickers again.' : 'It will be hidden from pickers without archiving it.'}`,
+      confirmLabel: next ? 'Activate' : 'Deactivate',
+      danger: !next,
+    })
+    if (!okConfirm) return
+    action.run(async () => {
+      await must(supabase.from('items').update({ active: next }).eq('id', it.item_id))
+      invalidateItemsCache()
+      reload()
+    }, `${it.name} ${next ? 'activated' : 'deactivated'}.`)
+  }
+
   return (
     <Page
       title={it.name}
@@ -39,10 +58,13 @@ export default function ItemDetail() {
       actions={<>
         <Link to="/inventory">← Stock</Link>
         {can('inventory.manage') && <button onClick={() => setEditOpen(true)}>Edit settings</button>}
+        {can('inventory.manage') && <button disabled={action.busy} onClick={toggleActive}>{it.active ? 'Deactivate' : 'Activate'}</button>}
         {can('inventory.manage') && <button className="primary" onClick={() => setMoveOpen(true)}>Record movement</button>}
-        {it.active && <ArchiveButton entityType="item" entityId={it.item_id} label={it.name} className="danger" onArchived={reload} />}
+        <ArchiveButton entityType="item" entityId={it.item_id} label={it.name} className="danger" onArchived={reload} />
       </>}
     >
+      <ConfirmModal {...confirm.props} busy={action.busy} />
+      <ActionResult action={action} />
       <div className="stats">
         <div className="stat">On hand<b>{qty(it.on_hand)}</b></div>
         <div className="stat">Unit price<b>{money(it.unit_price)}</b></div>
