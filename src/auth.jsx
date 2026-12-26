@@ -29,6 +29,32 @@ export function AuthProvider({ children }) {
     return () => { cancelled = true }
   }, [userId])
 
+  // Single-active-session enforcement (from sti360): checks session_heartbeat() on mount & every 60s.
+  useEffect(() => {
+    if (!userId) return
+    let active = true
+    const check = async () => {
+      if (document.visibilityState === 'hidden') return
+      try {
+        const { data } = await supabase.rpc('session_heartbeat')
+        if (active && data === 'replaced') {
+          await supabase.auth.signOut()
+        }
+      } catch {
+        // Ignore transient network errors during heartbeat.
+      }
+    }
+    check()
+    const timer = setInterval(check, 60_000)
+    const onVis = () => { if (document.visibilityState === 'visible') check() }
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      active = false
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVis)
+    }
+  }, [userId])
+
   const signIn = useCallback(async (login, password) => {
     const { error } = await supabase.auth.signInWithPassword({ email: loginEmail(login), password })
     if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Wrong username or password.' : error.message)

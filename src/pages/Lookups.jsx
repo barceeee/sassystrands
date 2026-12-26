@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase, must } from '../supabase.js'
+import { supabase, must, rpc } from '../supabase.js'
 import { useLoad, loadLookups, invalidateLookupsCache } from '../lib/data.js'
 import { Page, Card, Alert, Table, Badge, Field, ActionResult, useAction } from '../components/ui.jsx'
 import { PAGE_SKELETONS } from '../components/pageSkeletons.jsx'
@@ -94,6 +94,21 @@ function AddLookupModal({ open, onClose, list, onSaved }) {
   const submit = async (e) => {
     e.preventDefault()
     const code = f.code.trim().toUpperCase().replace(/\s+/g, '_')
+    const entityType = ENTITY_MAP[list.table]
+    try {
+      const dups = await rpc('check_archived_duplicate', { p_entity_type: entityType, p_entity_id: code, p_label: f.label.trim() })
+      if (dups?.length) {
+        const proceed = await confirm.ask({
+          title: 'Archived duplicate found',
+          message: `"${dups[0].label}" (${dups[0].entity_id}) is already in the Archive. Ask the Superuser to restore it instead, or continue adding anyway?`,
+          confirmLabel: 'Add anyway',
+          danger: true,
+        })
+        if (!proceed) return
+      }
+    } catch {
+      // Ignore if lookup check fails; DB constraints still protect uniqueness.
+    }
     const okConfirm = await confirm.ask({
       title: `Add to ${list.title}`,
       message: `Add "${f.label.trim()}" (${code}) to ${list.title}?`,

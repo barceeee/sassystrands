@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { supabase, rpc } from '../supabase.js'
 import { useLoad, useStaff, fetchAll } from '../lib/data.js'
-import { Page, Card, Alert, Table, Badge, ActionResult, useAction } from '../components/ui.jsx'
+import { Page, Card, Alert, Table, Badge, Field, ActionResult, useAction } from '../components/ui.jsx'
 import { CardSkeleton } from '../components/Skeleton.jsx'
 import Modal from '../components/Modal.jsx'
 import ConfirmModal, { useConfirm } from '../components/ConfirmModal.jsx'
-import { dateTime, titleCase } from '../lib/format.js'
+import { dateTime, titleCase, today } from '../lib/format.js'
 
 const TYPE_LABELS = {
   item: 'Product',
@@ -28,8 +28,32 @@ export default function Archive() {
   const [q, setQ] = useState('')
   const [showRestored, setShowRestored] = useState(false)
   const [inspecting, setInspecting] = useState(null)
+  const [bulkOpen, setBulkOpen] = useState(false)
+  const [bulk, setBulk] = useState({ type: 'order', before: today(), reason: '', preview: null })
   const action = useAction()
   const confirm = useConfirm()
+
+  const runPreview = () => action.run(async () => {
+    const count = await rpc('archive_preview_by_date', { p_entity_type: bulk.type, p_before: bulk.before })
+    setBulk((b) => ({ ...b, preview: count }))
+  })
+
+  const runBulk = async (e) => {
+    e.preventDefault()
+    const okConfirm = await confirm.ask({
+      title: 'Run bulk archive',
+      message: `Archive up to ${bulk.preview ?? 0} ${TYPE_LABELS[bulk.type] ?? bulk.type} record(s) dated before ${bulk.before}?`,
+      confirmLabel: 'Archive batch',
+      danger: true,
+    })
+    if (!okConfirm) return
+    const done = await action.run(async () => {
+      const n = await rpc('bulk_archive_by_date', { p_entity_type: bulk.type, p_before: bulk.before, p_reason: bulk.reason || null, p_limit: 100 })
+      records.reload()
+      return n
+    }, (n) => `Archived ${n} record(s).`)
+    if (done !== undefined) { setBulkOpen(false); setBulk((b) => ({ ...b, preview: null, reason: '' })) }
+  }
 
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase()
@@ -72,6 +96,7 @@ export default function Archive() {
     <Page
       title="Archive"
       subtitle={`${activeCount} archived record${activeCount === 1 ? '' : 's'} · Only Superuser can restore or permanently remove archived entries.`}
+      actions={<button className="primary" onClick={() => { setBulk((b) => ({ ...b, preview: null })); setBulkOpen(true) }}>Bulk archive by date</button>}
     >
       <ActionResult action={action} />
       <Alert>{records.error}</Alert>
@@ -125,6 +150,42 @@ export default function Archive() {
             {JSON.stringify(inspecting.data, null, 2)}
           </pre>
         )}
+      </Modal>
+      <Modal
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        title="Bulk archive by cutoff date"
+        footer={<>
+          <button type="button" onClick={() => setBulkOpen(false)}>Cancel</button>
+          <button type="button" onClick={runPreview} disabled={action.busy}>Preview count</button>
+          <button type="submit" form="bulk-archive-form" className="danger" disabled={action.busy || !bulk.preview}>
+            Archive {bulk.preview ? `(${bulk.preview})` : ''}
+          </button>
+        </>}
+      >
+        <form id="bulk-archive-form" className="form" onSubmit={runBulk}>
+          <Field label="Record type" wide>
+            <select value={bulk.type} onChange={(e) => setBulk({ ...bulk, type: e.target.value, preview: null })}>
+              <option value="order">Closed / canceled orders</option>
+              <option value="import_batch">Import batches</option>
+              <option value="or_number">Voided OR numbers</option>
+            </select>
+          </Field>
+          <Field label="Before date" wide>
+            <input type="date" value={bulk.before} onChange={(e) => setBulk({ ...bulk, before: e.target.value, preview: null })} required />
+          </Field>
+          <Field label="Reason (optional)" wide>
+            <input value={bulk.reason} onChange={(e) => setBulk({ ...bulk, reason: e.target.value })} placeholder="e.g. Yearly cleanup" autoComplete="off" />
+          </Field>
+          {bulk.preview !== null && (
+            <div className="wide">
+              <Alert kind={bulk.preview ? 'warning' : 'info'}>
+                {bulk.preview ? `${bulk.preview} matching record(s) found ready to archive.` : 'No matching records found before this date.'}
+              </Alert>
+            </div>
+          )}
+          <div className="wide"><ActionResult action={action} /></div>
+        </form>
       </Modal>
       <ConfirmModal {...confirm.props} busy={action.busy} />
     </Page>
