@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase, must } from '../supabase.js'
 import { useLookups, invalidateItemsCache } from '../lib/data.js'
 import { Page, Card, Field, ActionResult, useAction } from '../components/ui.jsx'
@@ -38,7 +38,7 @@ export default function ItemForm() {
 
   if (!L) return PAGE_SKELETONS.itemForm
   return (
-    <Page title="New product">
+    <Page title="New product" actions={<Link to="/inventory">← Stock</Link>}>
       <Card>
         <form className="form" onSubmit={submit}>
           <Field label="Category">

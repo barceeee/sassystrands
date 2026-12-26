@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase, must } from '../supabase.js'
 import { useLoad, loadItems } from '../lib/data.js'
 import { Page, Card, Field, ItemPicker, ActionResult, useAction } from '../components/ui.jsx'
@@ -36,7 +36,7 @@ export default function OrderForm() {
   const setLine = (i, patch) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)))
 
   return (
-    <Page title="New client order">
+    <Page title="New client order" actions={<Link to="/orders">← Orders</Link>}>
       <Card>
         <form className="form" onSubmit={submit}>
           <Field label="Existing client">

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../supabase.js'
 import { useAuth } from '../auth.jsx'
 import { useLoad, fetchAll, useLookups, loadItems } from '../lib/data.js'
@@ -7,6 +7,7 @@ import { Page, Card, Alert, Table } from '../components/ui.jsx'
 import { CardSkeleton } from '../components/Skeleton.jsx'
 import MovementForm from '../components/MovementForm.jsx'
 import Modal from '../components/Modal.jsx'
+import NewItemModal from '../components/NewItemModal.jsx'
 import { money, qty, date, downloadCsv } from '../lib/format.js'
 
 export default function Stock() {
@@ -16,6 +17,7 @@ export default function Stock() {
   const lookups = useLookups()
   const stock = useLoad(() => fetchAll(() => supabase.from('v_stock_on_hand').select('*').order('category').order('style').order('length_in').order('item_id')), [])
   const [showForm, setShowForm] = useState(false)
+  const [showNewItem, setShowNewItem] = useState(false)
   const items = useLoad(() => loadItems(), [], { enabled: showForm })
   const [f, setF] = useState({
     q: '', category: '', draw: '', style: '',
@@ -52,13 +54,18 @@ export default function Stock() {
       subtitle="On-hand quantities are calculated from every IN, OUT, opening and adjustment movement."
       actions={<>
         {can('inventory.manage') && <button className="primary" onClick={() => setShowForm(true)}>Record movement</button>}
-        {can('inventory.manage') && <Link className="button" to="/inventory/items/new">New product</Link>}
+        {can('inventory.manage') && <button onClick={() => setShowNewItem(true)}>New product</button>}
         <button onClick={exportCsv}>Export CSV</button>
       </>}
     >
       <Modal open={showForm} onClose={() => setShowForm(false)} title="Record a stock movement">
         <MovementForm items={items.data} locations={lookups.data?.locations} onSaved={() => { stock.reload(); setShowForm(false) }} />
       </Modal>
+      <NewItemModal
+        open={showNewItem}
+        onClose={() => setShowNewItem(false)}
+        onCreated={() => { setShowNewItem(false); stock.reload() }}
+      />
       <Card>
         <div className="filters">
           <input type="search" placeholder="Search product" value={f.q} onChange={set('q')} aria-label="Search product" />

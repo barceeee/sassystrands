@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../supabase.js'
 import { useAuth } from '../auth.jsx'
 import { useLoad, fetchAll } from '../lib/data.js'
 import { Page, Card, Alert, Table, Badge } from '../components/ui.jsx'
 import { CardSkeleton } from '../components/Skeleton.jsx'
+import NewOrderModal from '../components/NewOrderModal.jsx'
 import { date, money } from '../lib/format.js'
 
 const STATUSES = ['NOT_STARTED', 'IN_PRODUCTION', 'READY_TO_SHIP', 'PARTIALLY_SHIPPED', 'FULFILLED', 'CANCELED']
@@ -15,6 +16,7 @@ export default function Orders() {
   const [params, setParams] = useSearchParams()
   const status = params.get('status') ?? 'OPEN'
   const [q, setQ] = useState('')
+  const [showNew, setShowNew] = useState(false)
   const orders = useLoad(() => fetchAll(() => supabase.from('v_orders').select('*').order('created_at', { ascending: false }).order('id', { ascending: false })), [])
 
   const rows = (orders.data ?? []).filter((o) =>
@@ -22,7 +24,12 @@ export default function Orders() {
     (!q || `${o.order_no} ${o.client_name}`.toLowerCase().includes(q.toLowerCase())))
 
   return (
-    <Page title="Client orders" actions={can('orders.manage') && <Link className="button primary" to="/orders/new">New order</Link>}>
+    <Page title="Client orders" actions={can('orders.manage') && <button className="primary" onClick={() => setShowNew(true)}>New order</button>}>
+      <NewOrderModal
+        open={showNew}
+        onClose={() => setShowNew(false)}
+        onCreated={(order) => { setShowNew(false); orders.reload(); navigate(`/orders/${order.id}`) }}
+      />
       <Card>
         <div className="filters">
           <select value={status} onChange={(e) => setParams({ status: e.target.value })} aria-label="Status">
